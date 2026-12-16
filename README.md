@@ -5,7 +5,7 @@
 Descubra quem está detonando seu Mac: uso de CPU e memória com mini gráficos na barra de menus do macOS, e os processos culpados a um clique.
 
 - **Na barra:** CPU e memória em %, com gráfico das últimas 30 leituras rolando suave.
-- **Ao clicar:** painel com as últimas 120 leituras (2 a 6 minutos), CPU de usuário e sistema, memória em GB, swap, pressão de memória e os processos que mais gastam CPU ou memória.
+- **Ao clicar:** painel com as últimas 120 leituras (2 a 6 minutos), CPU de usuário e sistema, memória em GB, swap, pressão de memória e os processos que mais gastam CPU ou memória. A CPU de cada processo aparece em % do Mac inteiro, na mesma escala do total (o Monitor de Atividade conta por núcleo, então lá os números são maiores).
 - **Cores:** escolha as cores da barra pela paleta do painel, inclusive "Por uso" (verde, amarelo e vermelho conforme o percentual).
 - **Leve:** cerca de 1% de um núcleo atualizando a cada 1 s, ou 0,4% a cada 3 s (o Mac tem vários núcleos: num de 8, isso é 0,14% e 0,05% do total).
 - **Idiomas:** português do Brasil, inglês e espanhol, seguindo o idioma do Mac.
