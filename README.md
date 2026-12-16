@@ -1,6 +1,8 @@
-# MenuBar Stats
+# RAMpage
 
-Uso de CPU e memória com mini gráficos na barra de menus do macOS.
+> Don't f\*ck my Mac.
+
+Descubra quem está detonando seu Mac: uso de CPU e memória com mini gráficos na barra de menus do macOS, e os processos culpados a um clique.
 
 - **Na barra:** CPU e memória em %, com gráfico dos últimos 30 segundos rolando suave.
 - **Ao clicar:** painel com 2 minutos de histórico, CPU de usuário e sistema, memória em GB, swap, pressão de memória e os processos que mais gastam CPU ou memória.
@@ -13,7 +15,7 @@ Uso de CPU e memória com mini gráficos na barra de menus do macOS.
 Cole no Terminal:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ClaudioJrCode/menubar-stats/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ClaudioJrCode/rampage/main/install.sh | bash
 ```
 
 O instalador baixa o código, compila no seu Mac e coloca o app em `/Applications`. Como o app é compilado na sua máquina, o macOS não bloqueia a abertura.
@@ -22,14 +24,14 @@ O instalador baixa o código, compila no seu Mac e coloca o app em `/Application
 
 **Atualizar:** rode o mesmo comando.
 
-**Abrir ao ligar o Mac:** clique no MenuBar Stats na barra e marque "Abrir ao iniciar sessão" no rodapé do painel.
+**Abrir ao ligar o Mac:** clique no RAMpage na barra e marque "Abrir ao iniciar sessão" no rodapé do painel.
 
 ### Desinstalar
 
 Desmarque "Abrir ao iniciar sessão" no painel, clique em "Sair" e rode:
 
 ```bash
-rm -rf /Applications/MenuBarStats.app ~/Library/Application\ Support/MenuBarStats
+rm -rf /Applications/RAMpage.app ~/Library/Application\ Support/RAMpage
 ```
 
 ## Cores
@@ -40,7 +42,7 @@ Clique no ícone de paleta no rodapé do painel e toque numa das cores (texto e 
 - **Por uso:** verde até 50%, amarelo perto de 70%, vermelho a partir de 90%. No gráfico, cada pico fica com a cor da sua altura.
 - **Cores prontas** ou **outra cor** pela janela de cores do macOS.
 
-As escolhas ficam em `~/Library/Application Support/MenuBarStats/preferences.json`. Também dá para editar esse arquivo direto; ao salvar, a barra muda em até 1 segundo.
+As escolhas ficam em `~/Library/Application Support/RAMpage/preferences.json`. Também dá para editar esse arquivo direto; ao salvar, a barra muda em até 1 segundo.
 
 ```json
 {
@@ -65,15 +67,15 @@ Cores em hexadecimal: `"#FFD60A"`, `"#FFF"` ou com transparência `"#FFFFFF99"`.
 ## Desenvolvimento
 
 ```bash
-git clone https://github.com/ClaudioJrCode/menubar-stats.git
-cd menubar-stats
-./build.sh           # gera build/MenuBarStats.app
+git clone https://github.com/ClaudioJrCode/rampage.git
+cd rampage
+./build.sh           # gera build/RAMpage.app
 ./build.sh install   # e copia para /Applications
 ```
 
 Os dados vêm direto do kernel (`host_statistics`, `sysctl`), com o mesmo critério de "Memória usada" do Monitor de Atividade. Os gráficos são desenhados com Core Graphics, sem Swift Charts, para gastar pouca CPU.
 
-Para conferir o visual sem abrir o app, `build/MenuBarStats.app/Contents/MacOS/MenuBarStats --snapshot pasta/` grava imagens da barra e do painel em tema claro e escuro.
+Para conferir o visual sem abrir o app, `build/RAMpage.app/Contents/MacOS/RAMpage --snapshot pasta/` grava imagens da barra e do painel em tema claro e escuro.
 
 ### Idiomas
 

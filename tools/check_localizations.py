@@ -8,7 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 keys = []
-for source in sorted(root.glob("Sources/MenuBarStats/*.swift")):
+for source in sorted(root.glob("Sources/RAMpage/*.swift")):
     for match in re.finditer(r'\bL\("((?:[^"\\]|\\.)*)"', source.read_text(encoding="utf-8")):
         if match.group(1) not in keys:
             keys.append(match.group(1))

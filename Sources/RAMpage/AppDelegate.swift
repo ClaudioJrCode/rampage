@@ -40,8 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Redesenha a barra 4x por segundo para o gráfico deslizar. Ele anda ~1 ponto por segundo,
         // então cada quadro move menos de meio pixel e o movimento parece contínuo.
         // Medido: ~0,6% de CPU sem animação, ~1,4% a 4 quadros/s, ~3,9% a 10.
-        // MENUBARSTATS_FPS: só para medir custo em testes (0 desliga a animação).
-        let fps = Double(Foundation.ProcessInfo.processInfo.environment["MENUBARSTATS_FPS"] ?? "") ?? 4
+        // RAMPAGE_FPS: só para medir custo em testes (0 desliga a animação).
+        let fps = Double(Foundation.ProcessInfo.processInfo.environment["RAMPAGE_FPS"] ?? "") ?? 4
         if fps > 0 {
             let animation = Timer(timeInterval: 1 / fps, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.redrawStatusItem() }
@@ -51,13 +51,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
 
         // Só para medir custo em testes: abre o painel sozinho ao iniciar.
-        if Foundation.ProcessInfo.processInfo.environment["MENUBARSTATS_OPEN_PANEL"] == "1" {
+        if Foundation.ProcessInfo.processInfo.environment["RAMPAGE_OPEN_PANEL"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
                 if let button = statusItem.button { togglePanel(button) }
             }
         }
 
-        // Modo de verificação: ./MenuBarStats --snapshot <pasta> grava PNGs da barra e do painel e sai.
+        // Modo de verificação: ./RAMpage --snapshot <pasta> grava PNGs da barra e do painel e sai.
         let args = CommandLine.arguments
         if let flag = args.firstIndex(of: "--snapshot") {
             let dir = URL(fileURLWithPath: args.indices.contains(flag + 1) ? args[flag + 1] : "snapshots")

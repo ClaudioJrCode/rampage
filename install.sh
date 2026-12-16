@@ -1,18 +1,18 @@
 #!/bin/bash
-# Instala (ou atualiza) o MenuBar Stats direto do GitHub:
-#   curl -fsSL https://raw.githubusercontent.com/ClaudioJrCode/menubar-stats/main/install.sh | bash
+# Instala (ou atualiza) o RAMpage direto do GitHub:
+#   curl -fsSL https://raw.githubusercontent.com/ClaudioJrCode/rampage/main/install.sh | bash
 #
 # Baixa o código, compila na sua máquina e copia o app para /Applications.
 # Compilar localmente evita o bloqueio do macOS para apps baixados prontos.
 set -euo pipefail
 
-REPO="${MENUBARSTATS_REPO:-ClaudioJrCode/menubar-stats}"
-BRANCH="${MENUBARSTATS_BRANCH:-main}"
+REPO="${RAMPAGE_REPO:-ClaudioJrCode/rampage}"
+BRANCH="${RAMPAGE_BRANCH:-main}"
 
 say() { printf '\033[1m==>\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mErro:\033[0m %s\n' "$1" >&2; exit 1; }
 
-[[ "$(uname -s)" == "Darwin" ]] || fail "o MenuBar Stats é só para macOS."
+[[ "$(uname -s)" == "Darwin" ]] || fail "o RAMpage é só para macOS."
 
 major="$(sw_vers -productVersion | cut -d. -f1)"
 (( major >= 13 )) || fail "precisa do macOS 13 (Ventura) ou mais novo; este Mac tem $(sw_vers -productVersion)."
@@ -26,10 +26,10 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-if [[ -n "${MENUBARSTATS_SOURCE:-}" ]]; then
+if [[ -n "${RAMPAGE_SOURCE:-}" ]]; then
     # Para testar o instalador com uma cópia local do código.
-    say "Usando o código de $MENUBARSTATS_SOURCE"
-    cp -R "$MENUBARSTATS_SOURCE"/. "$work"
+    say "Usando o código de $RAMPAGE_SOURCE"
+    cp -R "$RAMPAGE_SOURCE"/. "$work"
     rm -rf "$work/.build" "$work/build"
 else
     say "Baixando $REPO ($BRANCH)"
@@ -42,7 +42,7 @@ fi
 say "Compilando (leva uns minutos na primeira vez)"
 "$work/build.sh" install
 
-say "Abrindo o MenuBar Stats"
-open /Applications/MenuBarStats.app
+say "Abrindo o RAMpage"
+open /Applications/RAMpage.app
 
 say "Pronto! Procure CPU e MEM na barra de menus."

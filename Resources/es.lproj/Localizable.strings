@@ -1,4 +1,4 @@
-/* MenuBar Stats: Español. A chave é o texto em português usado no código (L("…")). */
+/* RAMpage: Español. A chave é o texto em português usado no código (L("…")). */
 
 "CPU %@ · Memória %@ de %@" = "CPU %@ · Memoria %@ de %@";
 "Texto da CPU" = "Texto de la CPU";

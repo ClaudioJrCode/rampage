@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "MenuBarStats",
+    name: "RAMpage",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "MenuBarStats", path: "Sources/MenuBarStats")
+        .executableTarget(name: "RAMpage", path: "Sources/RAMpage")
     ]
 )

@@ -9,10 +9,10 @@
         <string>en</string>
         <string>es</string>
     </array>
-    <key>CFBundleExecutable</key><string>MenuBarStats</string>
-    <key>CFBundleIdentifier</key><string>local.menubarstats</string>
-    <key>CFBundleName</key><string>MenuBar Stats</string>
-    <key>CFBundleDisplayName</key><string>MenuBar Stats</string>
+    <key>CFBundleExecutable</key><string>RAMpage</string>
+    <key>CFBundleIdentifier</key><string>io.github.claudiojrcode.rampage</string>
+    <key>CFBundleName</key><string>RAMpage</string>
+    <key>CFBundleDisplayName</key><string>RAMpage</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>

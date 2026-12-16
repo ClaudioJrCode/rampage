@@ -96,7 +96,7 @@ enum UsageColors {
     }
 }
 
-/// Lê ~/Library/Application Support/MenuBarStats/preferences.json, recarrega quando o arquivo
+/// Lê ~/Library/Application Support/RAMpage/preferences.json, recarrega quando o arquivo
 /// muda por fora e grava as escolhas feitas na paleta do painel.
 @MainActor
 final class PreferencesStore: ObservableObject {
@@ -108,11 +108,11 @@ final class PreferencesStore: ObservableObject {
     private var lastModified: Date?
 
     init() {
-        if let custom = Foundation.ProcessInfo.processInfo.environment["MENUBARSTATS_PREFS"] {
+        if let custom = Foundation.ProcessInfo.processInfo.environment["RAMPAGE_PREFS"] {
             fileURL = URL(fileURLWithPath: custom) // usado em testes
         } else {
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            fileURL = support.appendingPathComponent("MenuBarStats/preferences.json")
+            fileURL = support.appendingPathComponent("RAMpage/preferences.json")
         }
         if !FileManager.default.fileExists(atPath: fileURL.path) { save(.standard) }
         reloadIfChanged()
