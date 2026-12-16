@@ -47,3 +47,6 @@
 "normal" = "normal";
 "alta" = "alta";
 "crítica" = "crítica";
+"Atualizar a cada" = "Actualizar cada";
+"Intervalos maiores gastam menos CPU; a animação continua suave." = "Intervalos más largos gastan menos CPU; la animación sigue fluida.";
+"interval: use 1, 2 ou 3" = "interval: usa 1, 2 o 3";

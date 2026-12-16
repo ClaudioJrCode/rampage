@@ -140,8 +140,9 @@ private struct HistoryGraph: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            // ~15 quadros por segundo só enquanto o painel está aberto; o gráfico anda ~3 pt/s.
-            TimelineView(.animation(minimumInterval: 1.0 / 15)) { timeline in
+            // Só enquanto o painel está aberto: ~15 quadros por leitura de 1 s (o gráfico anda ~3 pt
+            // por leitura); com intervalo maior ele anda mais devagar e usa menos quadros.
+            TimelineView(.animation(minimumInterval: monitor.interval / 15)) { timeline in
                 let phase = monitor.phase(at: timeline.date)
                 Canvas { context, size in
                     let rect = CGRect(origin: .zero, size: size)

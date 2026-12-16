@@ -38,6 +38,10 @@ struct Preferences: Equatable {
     var graphicMemColor: ColorChoice = .automatic
     /// true = ícones no lugar dos textos "CPU" e "MEM".
     var useIcons = false
+    /// Segundos entre leituras (1, 2 ou 3). Mais tempo = menos quadros de animação = menos CPU.
+    var interval = 1
+
+    static let intervals = [1, 2, 3]
 
     static let standard = Preferences()
 
@@ -65,7 +69,8 @@ struct Preferences: Equatable {
           "graphic_cpu_color": "\(graphicCPUColor.jsonValue(automatic: "auto"))",
           "mem_color": "\(memColor.jsonValue(automatic: "auto"))",
           "graphic_mem_color": "\(graphicMemColor.jsonValue(automatic: "pressure"))",
-          "label": "\(useIcons ? "icon" : "text")"
+          "label": "\(useIcons ? "icon" : "text")",
+          "interval": \(interval)
         }
 
         """
@@ -187,6 +192,14 @@ final class PreferencesStore: ObservableObject {
         case "icon", "icone", "ícone": prefs.useIcons = true
         case let other?:
             problems.append(L("label: \"%@\" não existe (use \"text\" ou \"icon\")", other))
+        }
+
+        if let raw = json["interval"] {
+            if let seconds = (raw as? NSNumber)?.intValue, Preferences.intervals.contains(seconds) {
+                prefs.interval = seconds
+            } else {
+                problems.append(L("interval: use 1, 2 ou 3"))
+            }
         }
 
         current = prefs

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
@@ -10,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
     private var outsideClickMonitor: Any?
     private var animationTimer: Timer?
+    private var intervalSubscription: AnyCancellable?
     private let graphView = StatusGraphView()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -35,20 +37,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.delegate = self
 
         monitor.onUpdate = { [weak self] in self?.sampleArrived() }
+        monitor.setInterval(TimeInterval(preferences.current.interval))
         monitor.start()
+        scheduleAnimation()
 
-        // Redesenha a barra 4x por segundo para o gráfico deslizar. Ele anda ~1 ponto por segundo,
-        // então cada quadro move menos de meio pixel e o movimento parece contínuo.
-        // Medido: ~0,6% de CPU sem animação, ~1,4% a 4 quadros/s, ~3,9% a 10.
-        // RAMPAGE_FPS: só para medir custo em testes (0 desliga a animação).
-        let fps = Double(Foundation.ProcessInfo.processInfo.environment["RAMPAGE_FPS"] ?? "") ?? 4
-        if fps > 0 {
-            let animation = Timer(timeInterval: 1 / fps, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.redrawStatusItem() }
+        // Mudou o intervalo na paleta (ou no JSON): aplica na hora.
+        intervalSubscription = preferences.$current
+            .map(\.interval)
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] seconds in
+                MainActor.assumeIsolated {
+                    self?.monitor.setInterval(TimeInterval(seconds))
+                    self?.scheduleAnimation()
+                }
             }
-            RunLoop.main.add(animation, forMode: .common)
-            animationTimer = animation
-        }
 
         // Só para medir custo em testes: abre o painel sozinho ao iniciar.
         if Foundation.ProcessInfo.processInfo.environment["RAMPAGE_OPEN_PANEL"] == "1" {
@@ -67,6 +70,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 NSApp.terminate(nil)
             }
         }
+    }
+
+    /// Redesenha a barra para o gráfico deslizar. Com leitura a cada 1 s ele anda ~1 ponto por
+    /// segundo e 4 quadros/s já ficam contínuos (cada um move menos de meio pixel). Com 3 s ele anda
+    /// 3x mais devagar, então bastam 4/3 quadros/s para a mesma suavidade.
+    /// Medido com 1 s: ~0,6% de CPU sem animação, ~1,4% a 4 quadros/s, ~3,9% a 10.
+    private func scheduleAnimation() {
+        animationTimer?.invalidate()
+        animationTimer = nil
+        // RAMPAGE_FPS: só para medir custo em testes (0 desliga a animação).
+        let baseFPS = Double(Foundation.ProcessInfo.processInfo.environment["RAMPAGE_FPS"] ?? "") ?? 4
+        guard baseFPS > 0 else { return }
+        let animation = Timer(timeInterval: monitor.interval / baseFPS, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.redrawStatusItem() }
+        }
+        RunLoop.main.add(animation, forMode: .common)
+        animationTimer = animation
     }
 
     private func sampleArrived() {

@@ -165,6 +165,24 @@ struct ColorSettings: View {
             }
             .font(.callout)
 
+            HStack {
+                Text(L("Atualizar a cada"))
+                Spacer()
+                Picker(L("Atualizar a cada"), selection: Binding(
+                    get: { prefs.interval },
+                    set: { seconds in preferences.update { $0.interval = seconds } }
+                )) {
+                    ForEach(Preferences.intervals, id: \.self) { seconds in
+                        Text(verbatim: "\(seconds) s").tag(seconds)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            .font(.callout)
+            .help(L("Intervalos maiores gastam menos CPU; a animação continua suave."))
+
             Button(L("Restaurar cores padrão")) {
                 expanded = nil
                 preferences.resetToDefaults()
