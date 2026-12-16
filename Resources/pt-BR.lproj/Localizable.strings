@@ -1,10 +1,5 @@
 /* RAMpage: Português do Brasil (idioma base). A chave é o texto em português usado no código (L("…")). */
 
-"CPU %@ · Memória %@ de %@" = "CPU %@ · Memória %@ de %@";
-"Texto da CPU" = "Texto da CPU";
-"Gráfico da CPU" = "Gráfico da CPU";
-"Texto da memória" = "Texto da memória";
-"Gráfico da memória" = "Gráfico da memória";
 "Automático" = "Automático";
 "Azul" = "Azul";
 "Pela pressão" = "Pela pressão";
@@ -22,11 +17,8 @@
 "Índigo" = "Índigo";
 "Roxo" = "Roxo";
 "Rosa" = "Rosa";
-"Cores da barra" = "Cores da barra";
 "Rótulo" = "Rótulo";
-"CPU / MEM" = "CPU / MEM";
 "Ícones" = "Ícones";
-"Restaurar cores padrão" = "Restaurar cores padrão";
 "Por uso: verde até 50%, amarelo perto de 70%, vermelho a partir de 90%" = "Por uso: verde até 50%, amarelo perto de 70%, vermelho a partir de 90%";
 "Outra cor…" = "Outra cor…";
 "Usuário %@ · Sistema %@" = "Usuário %@ · Sistema %@";
@@ -37,7 +29,6 @@
 "Detalhes memória" = "Detalhes memória";
 "Abrir ao iniciar sessão" = "Abrir ao iniciar sessão";
 "Voltar para os processos" = "Voltar para os processos";
-"Escolher as cores da barra" = "Escolher as cores da barra";
 "Monitor de Atividade" = "Monitor de Atividade";
 "Sair" = "Sair";
 "preferences.json não é um JSON válido" = "preferences.json não é um JSON válido";
@@ -50,3 +41,22 @@
 "Atualizar a cada" = "Atualizar a cada";
 "Intervalos maiores gastam menos CPU; a animação continua suave." = "Intervalos maiores gastam menos CPU; a animação continua suave.";
 "interval: use 1, 2 ou 3" = "interval: use 1, 2 ou 3";
+"Texto: %@" = "Texto: %@";
+"Gráfico: %@" = "Gráfico: %@";
+"Gráficos na barra" = "Gráficos na barra";
+"Texto" = "Texto";
+"Gráfico" = "Gráfico";
+"sem bateria neste Mac" = "sem bateria neste Mac";
+"Restaurar padrão" = "Restaurar padrão";
+"Disco" = "Disco";
+"Energia" = "Energia";
+"Rede" = "Rede";
+"Escolher gráficos e cores da barra" = "Escolher gráficos e cores da barra";
+"Bateria %@ · carregando" = "Bateria %@ · carregando";
+"Bateria %@ · na tomada" = "Bateria %@ · na tomada";
+"Bateria %@ · %@ restantes" = "Bateria %@ · %@ restantes";
+"Bateria %@ · descarregando" = "Bateria %@ · descarregando";
+"Recebendo %@ · Enviando %@" = "Recebendo %@ · Enviando %@";
+"bar: \"%@\" não existe (use cpu, mem, disk, power, net)" = "bar: \"%@\" não existe (use cpu, mem, disk, power, net)";
+"bar: escolha pelo menos um gráfico" = "bar: escolha pelo menos um gráfico";
+"Leitura %@ · Gravação %@ · %@ livres" = "Leitura %@ · Gravação %@ · %@ livres";

@@ -2,12 +2,12 @@
 
 > Don't f\*ck my Mac.
 
-Descubra quem está detonando seu Mac: uso de CPU e memória com mini gráficos na barra de menus do macOS, e os processos culpados a um clique.
+Descubra quem está detonando seu Mac: CPU, memória, disco, energia e rede com mini gráficos na barra de menus do macOS, e os processos culpados a um clique.
 
-- **Na barra:** CPU e memória em %, com gráfico das últimas 30 leituras rolando suave.
-- **Ao clicar:** painel com as últimas 120 leituras (2 a 6 minutos), CPU de usuário e sistema, memória em GB, swap, pressão de memória e os processos que mais gastam CPU ou memória. A CPU de cada processo aparece em % do Mac inteiro, na mesma escala do total (o Monitor de Atividade conta por núcleo, então lá os números são maiores).
+- **Na barra:** você escolhe os gráficos: CPU (%), memória (%), disco (MB/s lidos + gravados), energia (consumo do Mac em watts) e rede (MB/s recebidos + enviados), cada um com as últimas 30 leituras rolando suave. Começa com CPU e memória.
+- **Ao clicar:** painel com as últimas 120 leituras (2 a 6 minutos) de cada gráfico da barra e seus detalhes (CPU de usuário e sistema; memória em GB, swap e pressão; leitura, gravação e espaço livre; bateria e tempo restante; download e upload), mais os processos que mais gastam CPU ou memória. A CPU de cada processo aparece em % do Mac inteiro, na mesma escala do total (o Monitor de Atividade conta por núcleo, então lá os números são maiores).
 - **Cores:** escolha as cores da barra pela paleta do painel, inclusive "Por uso" (verde, amarelo e vermelho conforme o percentual).
-- **Leve:** cerca de 1% de um núcleo atualizando a cada 1 s, ou 0,4% a cada 3 s (o Mac tem vários núcleos: num de 8, isso é 0,14% e 0,05% do total).
+- **Leve:** só lê o que está na barra. Com CPU e memória, cerca de 1% a 1,4% de um núcleo atualizando a cada 1 s, ou 0,4% a cada 3 s; com os 5 gráficos, cerca de 2,3% a cada 1 s (num Mac de 8 núcleos, isso é 0,29% do total).
 - **Idiomas:** português do Brasil, inglês e espanhol, seguindo o idioma do Mac.
 
 ## Instalar
@@ -34,12 +34,14 @@ Desmarque "Abrir ao iniciar sessão" no painel, clique em "Sair" e rode:
 rm -rf /Applications/RAMpage.app ~/Library/Application\ Support/RAMpage
 ```
 
-## Cores e atualização
+## Gráficos, cores e atualização
 
-Clique no ícone de paleta no rodapé do painel e toque numa das cores (texto e gráfico, da CPU e da memória). Dá para escolher:
+Clique no ícone de paleta no rodapé do painel. Em **Gráficos na barra**, marque os gráficos que quer ver (pelo menos um). Em Macs sem bateria, Energia fica indisponível.
 
-- **Automático:** segue o tema da barra. No gráfico da memória, a cor segue a pressão de memória do sistema.
-- **Por uso:** verde até 50%, amarelo perto de 70%, vermelho a partir de 90%. No gráfico, cada pico fica com a cor da sua altura.
+Ao lado de cada gráfico há duas bolinhas, a cor do **texto** e a do **gráfico**. Toque numa delas para escolher:
+
+- **Automático:** o texto segue o tema da barra. Cada gráfico tem sua cor (CPU azul, disco roxo, energia laranja, rede ciano), e o da memória segue a pressão de memória do sistema.
+- **Por uso:** verde até 50%, amarelo perto de 70%, vermelho a partir de 90%. No gráfico, cada pico fica com a cor da sua altura. Em disco, energia e rede, o "100%" é uma referência fixa: 200 MB/s, 20 W e 10 MB/s.
 - **Cores prontas** ou **outra cor** pela janela de cores do macOS.
 
 Na mesma tela, **Atualizar a cada** escolhe de quanto em quanto tempo o RAMpage lê CPU e memória: 1, 2 ou 3 segundos. Com 3 s ele gasta cerca de um terço da CPU, e a animação continua suave porque o gráfico anda mais devagar.
@@ -48,10 +50,17 @@ As escolhas ficam em `~/Library/Application Support/RAMpage/preferences.json`. T
 
 ```json
 {
+  "bar": ["cpu", "mem", "disk", "power", "net"],
   "cpu_color": "auto",
   "graphic_cpu_color": "auto",
   "mem_color": "auto",
   "graphic_mem_color": "pressure",
+  "disk_color": "auto",
+  "graphic_disk_color": "auto",
+  "power_color": "auto",
+  "graphic_power_color": "auto",
+  "net_color": "auto",
+  "graphic_net_color": "auto",
   "label": "text",
   "interval": 1
 }
@@ -59,11 +68,10 @@ As escolhas ficam em `~/Library/Application Support/RAMpage/preferences.json`. T
 
 | Chave | O que pinta | Valores |
 |---|---|---|
-| `cpu_color` | rótulo e percentual da CPU | `"auto"`, `"usage"` ou cor |
-| `graphic_cpu_color` | gráfico da CPU | `"auto"` (azul), `"usage"` ou cor |
-| `mem_color` | rótulo e percentual da memória | `"auto"`, `"usage"` ou cor |
-| `graphic_mem_color` | gráfico da memória | `"pressure"`, `"usage"` ou cor |
-| `label` | rótulo acima do % | `"text"` (CPU/MEM) ou `"icon"` |
+| `bar` | gráficos na barra, nesta ordem | lista com `"cpu"`, `"mem"`, `"disk"`, `"power"`, `"net"` |
+| `<gráfico>_color` | rótulo e valor na barra | `"auto"`, `"usage"` ou cor |
+| `graphic_<gráfico>_color` | gráfico | `"auto"`, `"usage"` ou cor (na memória, o automático é `"pressure"`) |
+| `label` | rótulo acima do valor | `"text"` (CPU, MEM, DISK, PWR, NET) ou `"icon"` |
 | `interval` | segundos entre leituras | `1`, `2` ou `3` (número, sem aspas) |
 
 Cores em hexadecimal: `"#FFD60A"`, `"#FFF"` ou com transparência `"#FFFFFF99"`. Um valor inválido aparece como aviso no painel e o padrão é usado no lugar.

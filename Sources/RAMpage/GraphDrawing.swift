@@ -7,12 +7,14 @@ enum GraphDrawing {
     ///   - context: contexto com y para cima (0% embaixo).
     ///   - frame: área do gráfico; 0% em `minY`, 100% em `maxY`.
     ///   - samplesShown: quantas amostras cabem na largura.
+    ///   - usageTop: no `.usage`, a altura (fração do quadro) em que o degradê chega ao vermelho.
+    ///     1 nas porcentagens; nas taxas, onde fica o valor de referência na escala atual.
     ///   - phase: 0...1, quanto da próxima amostra já passou. A amostra mais nova começa logo
     ///     depois da borda direita e entra deslizando; quando chega a próxima, ela está exatamente
     ///     na borda, então a rolagem é contínua, sem pulos.
     static func draw(
         in context: CGContext, frame: CGRect, values: [Double], samplesShown: Int,
-        phase: Double, paint: GraphPaint, lineWidth: CGFloat, fillAlpha: CGFloat
+        phase: Double, paint: GraphPaint, lineWidth: CGFloat, fillAlpha: CGFloat, usageTop: Double = 1
     ) {
         let recent = Array(values.suffix(samplesShown + 1))
         guard recent.count > 1 else { return }
@@ -51,12 +53,12 @@ enum GraphDrawing {
             // Degradê fixo de 0% (embaixo) a 100% (em cima), recortado pela área e pela linha:
             // cada pedaço do gráfico fica com a cor da sua altura.
             let bottom = CGPoint(x: frame.minX, y: frame.minY)
-            let top = CGPoint(x: frame.minX, y: frame.maxY)
+            let top = CGPoint(x: frame.minX, y: frame.minY + frame.height * CGFloat(usageTop))
             if let fill = UsageColors.cgGradient(alpha: fillAlpha) {
                 context.saveGState()
                 context.addPath(area)
                 context.clip()
-                context.drawLinearGradient(fill, start: bottom, end: top, options: [])
+                context.drawLinearGradient(fill, start: bottom, end: top, options: [.drawsAfterEndLocation])
                 context.restoreGState()
             }
             if let stroke = UsageColors.cgGradient(alpha: 1) {
@@ -64,7 +66,7 @@ enum GraphDrawing {
                 context.addPath(line)
                 context.replacePathWithStrokedPath()
                 context.clip()
-                context.drawLinearGradient(stroke, start: bottom, end: top, options: [])
+                context.drawLinearGradient(stroke, start: bottom, end: top, options: [.drawsAfterEndLocation])
                 context.restoreGState()
             }
         }

@@ -19,23 +19,15 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            MetricSection(
-                title: "CPU",
-                value: Format.percent(monitor.cpu.total),
-                detail: L("Usuário %@ · Sistema %@", Format.percent(monitor.cpu.user), Format.percent(monitor.cpu.system)),
-                history: monitor.cpuHistory,
-                monitor: monitor,
-                paint: preferences.current.cpuGraphPaint
-            )
-
-            if let memory = monitor.memory {
+            ForEach(monitor.metrics) { metric in
                 MetricSection(
-                    title: L("Memória"),
-                    value: Format.gigabytes(memory.used),
-                    detail: L("de %@ · Swap %@ · Pressão %@", Format.gigabytes(memory.total), Format.gigabytes(memory.swapUsed), memory.pressure.label),
-                    history: monitor.memoryHistory,
+                    metric: metric,
+                    title: metric.name,
+                    value: value(of: metric),
+                    detail: detail(of: metric),
                     monitor: monitor,
-                    paint: preferences.current.memoryGraphPaint(for: memory.pressure)
+                    paint: preferences.current.graphPaint(for: metric, pressure: monitor.memory?.pressure ?? .normal),
+                    graphHeight: monitor.metrics.count <= 2 ? 64 : monitor.metrics.count == 3 ? 52 : 40
                 )
             }
 
@@ -90,7 +82,7 @@ struct PanelView: View {
                 Button { showingColors.toggle() } label: {
                     Image(systemName: showingColors ? "paintpalette.fill" : "paintpalette")
                 }
-                .help(showingColors ? L("Voltar para os processos") : L("Escolher as cores da barra"))
+                .help(showingColors ? L("Voltar para os processos") : L("Escolher gráficos e cores da barra"))
                 Button(L("Monitor de Atividade")) {
                     NSWorkspace.shared.openApplication(
                         at: URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"),
@@ -106,13 +98,52 @@ struct PanelView: View {
     }
 }
 
+extension PanelView {
+    private func value(of metric: Metric) -> String {
+        switch metric {
+        case .cpu: return Format.percent(monitor.cpu.total)
+        case .memory: return monitor.memory.map { Format.gigabytes($0.used) } ?? "–"
+        case .disk: return monitor.disk.map { metric.fullValue($0.total) } ?? "–"
+        case .energy: return monitor.energy.map { metric.fullValue($0.watts) } ?? "–"
+        case .network: return monitor.network.map { metric.fullValue($0.total) } ?? "–"
+        }
+    }
+
+    private func detail(of metric: Metric) -> String {
+        switch metric {
+        case .cpu:
+            return L("Usuário %@ · Sistema %@", Format.percent(monitor.cpu.user), Format.percent(monitor.cpu.system))
+        case .memory:
+            guard let memory = monitor.memory else { return " " }
+            return L("de %@ · Swap %@ · Pressão %@", Format.gigabytes(memory.total), Format.gigabytes(memory.swapUsed), memory.pressure.label)
+        case .disk:
+            guard let disk = monitor.disk else { return " " }
+            return L("Leitura %@ · Gravação %@ · %@ livres",
+                     Format.rate(disk.readRate), Format.rate(disk.writeRate), Format.gigabytes(disk.freeBytes))
+        case .energy:
+            guard let energy = monitor.energy else { return " " }
+            let battery = energy.batteryFraction.map(Format.percent) ?? "–"
+            if energy.isCharging { return L("Bateria %@ · carregando", battery) }
+            if energy.onPower { return L("Bateria %@ · na tomada", battery) }
+            if let minutes = energy.minutesLeft {
+                return L("Bateria %@ · %@ restantes", battery, String(format: "%d:%02d", minutes / 60, minutes % 60))
+            }
+            return L("Bateria %@ · descarregando", battery)
+        case .network:
+            guard let network = monitor.network else { return " " }
+            return L("Recebendo %@ · Enviando %@", Format.rate(network.downloadRate), Format.rate(network.uploadRate))
+        }
+    }
+}
+
 private struct MetricSection: View {
+    let metric: Metric
     let title: String
     let value: String
     let detail: String
-    let history: [Double]
     let monitor: Monitor
     let paint: GraphPaint
+    let graphHeight: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -123,22 +154,25 @@ private struct MetricSection: View {
             }
             Text(detail).font(.caption).foregroundStyle(.secondary)
 
-            // Redesenha ~20x por segundo enquanto o painel está aberto: a amostra mais nova entra
-            // pela direita ao longo do segundo, como na barra, então o gráfico rola sem pulos.
-            HistoryGraph(history: history, monitor: monitor, paint: paint)
-                .frame(height: 64)
+            // O respiro em cima evita que o rótulo do topo encoste no texto de detalhes.
+            HistoryGraph(metric: metric, history: monitor.history(metric), monitor: monitor, paint: paint)
+                .frame(height: graphHeight)
+                .padding(.top, 4)
         }
     }
 }
 
-/// Gráfico de 2 minutos do painel: mesmo desenho da barra (Core Graphics), com linhas de 0, 50 e 100%.
+/// Gráfico de 120 leituras do painel: mesmo desenho da barra (Core Graphics), com linhas de 0, 50 e
+/// 100% da escala. Nas taxas (disco, rede, energia) a escala acompanha o maior valor visível.
 private struct HistoryGraph: View {
+    let metric: Metric
     let history: [Double]
     let monitor: Monitor
     let paint: GraphPaint
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let scale = metric.scale(for: history[...])
         HStack(spacing: 6) {
             // Só enquanto o painel está aberto: ~15 quadros por leitura de 1 s (o gráfico anda ~3 pt
             // por leitura); com intervalo maior ele anda mais devagar e usa menos quadros.
@@ -161,8 +195,9 @@ private struct HistoryGraph: View {
                         // Cores do sistema (azul, verde…) resolvidas no tema do painel.
                         NSAppearance(named: colorScheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
                             GraphDrawing.draw(
-                                in: cg, frame: rect, values: history, samplesShown: Monitor.historyLength - 1,
-                                phase: phase, paint: paint, lineWidth: 1.5, fillAlpha: 0.2
+                                in: cg, frame: rect, values: history.map { $0 / scale },
+                                samplesShown: Monitor.historyLength - 1, phase: phase, paint: paint,
+                                lineWidth: 1.5, fillAlpha: 0.2, usageTop: metric.reference / scale
                             )
                         }
                     }
@@ -170,15 +205,16 @@ private struct HistoryGraph: View {
             }
             // Cada rótulo centralizado na sua linha (o de cima e o de baixo passam um pouco da borda).
             VStack(alignment: .trailing) {
-                Text("100%").offset(y: -6)
+                Text(metric.axisValue(scale)).offset(y: -6)
                 Spacer()
-                Text("50%")
+                Text(metric.axisValue(scale / 2))
                 Spacer()
-                Text("0%").offset(y: 6)
+                Text(metric.isPercent ? "0%" : "0").offset(y: 6)
             }
             .font(.caption2)
             .monospacedDigit()
             .foregroundStyle(.secondary)
+            .frame(width: 54, alignment: .trailing)
         }
     }
 }
@@ -201,6 +237,20 @@ enum Format {
 
     static func gigabytes(_ bytes: UInt64) -> String {
         "\((Double(bytes) / 1_073_741_824).formatted(.number.precision(.fractionLength(1)))) GB"
+    }
+
+    /// Uma casa decimal, no formato do idioma do sistema ("1,2" ou "1.2").
+    static func decimal(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)))
+    }
+
+    /// Bytes por segundo: "340 KB/s", "1,2 MB/s", "1,1 GB/s" (base 1000, como o macOS).
+    static func rate(_ bytesPerSecond: Double) -> String {
+        let kilo = bytesPerSecond / 1000
+        if kilo < 999.5 { return "\(Int(kilo.rounded())) KB/s" }
+        let mega = kilo / 1000
+        if mega < 999.5 { return "\(decimal(mega)) MB/s" }
+        return "\(decimal(mega / 1000)) GB/s"
     }
 
     static func megabytes(_ bytes: UInt64) -> String {

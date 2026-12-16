@@ -24,19 +24,19 @@ enum ColorChoice: Equatable {
 /// Como pintar um gráfico.
 enum GraphPaint {
     case solid(NSColor)
-    /// Degradê pela altura: cada ponto fica com a cor do seu percentual.
+    /// Degradê pela altura: cada ponto fica com a cor do seu nível de uso.
     case usage
 }
 
-/// Cores e estilo escolhidos pelo usuário em preferences.json.
+/// Barra, cores e estilo escolhidos pelo usuário em preferences.json.
 struct Preferences: Equatable {
-    /// Rótulo (texto ou ícone) e percentual. Automático: segue o tema da barra.
-    var cpuColor: ColorChoice = .automatic
-    var memColor: ColorChoice = .automatic
-    /// Gráficos. Automático: azul na CPU, cor da pressão de memória na memória.
-    var graphicCPUColor: ColorChoice = .automatic
-    var graphicMemColor: ColorChoice = .automatic
-    /// true = ícones no lugar dos textos "CPU" e "MEM".
+    /// Gráficos na barra, na ordem de `Metric.allCases`. Nunca fica vazio.
+    var bar: [Metric] = [.cpu, .memory]
+    /// Rótulo e valor de cada gráfico. Sem entrada = automático (segue o tema da barra).
+    private(set) var textColors: [Metric: ColorChoice] = [:]
+    /// Gráficos. Sem entrada = automático: cor própria de cada um, pressão na memória.
+    private(set) var graphColors: [Metric: ColorChoice] = [:]
+    /// true = ícones no lugar dos textos "CPU", "MEM"...
     var useIcons = false
     /// Segundos entre leituras (1, 2 ou 3). Mais tempo = menos quadros de animação = menos CPU.
     var interval = 1
@@ -45,36 +45,50 @@ struct Preferences: Equatable {
 
     static let standard = Preferences()
 
-    var cpuGraphPaint: GraphPaint {
-        switch graphicCPUColor {
-        case .automatic: return .solid(.systemBlue)
+    func color(_ kind: ColorKind, of metric: Metric) -> ColorChoice {
+        (kind == .text ? textColors[metric] : graphColors[metric]) ?? .automatic
+    }
+
+    /// O automático não é guardado, assim "tudo automático" é igual ao padrão.
+    mutating func setColor(_ choice: ColorChoice, _ kind: ColorKind, of metric: Metric) {
+        let value = choice == .automatic ? nil : choice
+        if kind == .text { textColors[metric] = value } else { graphColors[metric] = value }
+    }
+
+    func graphPaint(for metric: Metric, pressure: MemoryPressure) -> GraphPaint {
+        switch color(.graph, of: metric) {
+        case .automatic: return .solid(metric == .memory ? pressure.color : metric.automaticGraphColor)
         case .byUsage: return .usage
         case .custom(let color): return .solid(color)
         }
     }
 
-    func memoryGraphPaint(for pressure: MemoryPressure) -> GraphPaint {
-        switch graphicMemColor {
-        case .automatic: return .solid(pressure.color)
-        case .byUsage: return .usage
-        case .custom(let color): return .solid(color)
-        }
+    /// Palavra do automático no JSON: "pressure" no gráfico da memória, "auto" no resto.
+    static func automaticWord(_ kind: ColorKind, of metric: Metric) -> String {
+        kind == .graph && metric == .memory ? "pressure" : "auto"
+    }
+
+    static func jsonKey(_ kind: ColorKind, of metric: Metric) -> String {
+        kind == .text ? "\(metric.jsonID)_color" : "graphic_\(metric.jsonID)_color"
     }
 
     /// Conteúdo do preferences.json, sempre na mesma ordem de chaves.
     var json: String {
-        """
-        {
-          "cpu_color": "\(cpuColor.jsonValue(automatic: "auto"))",
-          "graphic_cpu_color": "\(graphicCPUColor.jsonValue(automatic: "auto"))",
-          "mem_color": "\(memColor.jsonValue(automatic: "auto"))",
-          "graphic_mem_color": "\(graphicMemColor.jsonValue(automatic: "pressure"))",
-          "label": "\(useIcons ? "icon" : "text")",
-          "interval": \(interval)
+        var lines = ["  \"bar\": [\(bar.map { "\"\($0.jsonID)\"" }.joined(separator: ", "))]"]
+        for metric in Metric.allCases {
+            for kind in [ColorKind.text, .graph] {
+                let value = color(kind, of: metric).jsonValue(automatic: Self.automaticWord(kind, of: metric))
+                lines.append("  \"\(Self.jsonKey(kind, of: metric))\": \"\(value)\"")
+            }
         }
-
-        """
+        lines.append("  \"label\": \"\(useIcons ? "icon" : "text")\"")
+        lines.append("  \"interval\": \(interval)")
+        return "{\n" + lines.joined(separator: ",\n") + "\n}\n"
     }
+}
+
+enum ColorKind: Sendable {
+    case text, graph
 }
 
 /// Escala de cores pelo uso: verde até 50%, amarelo perto de 70%, vermelho a partir de 90%.
@@ -182,10 +196,30 @@ final class PreferencesStore: ObservableObject {
         }
 
         var prefs = Preferences.standard
-        prefs.cpuColor = color("cpu_color", special: "auto")
-        prefs.memColor = color("mem_color", special: "auto")
-        prefs.graphicCPUColor = color("graphic_cpu_color", special: "auto")
-        prefs.graphicMemColor = color("graphic_mem_color", special: "pressure")
+        for metric in Metric.allCases {
+            for kind in [ColorKind.text, .graph] {
+                let key = Preferences.jsonKey(kind, of: metric)
+                prefs.setColor(color(key, special: Preferences.automaticWord(kind, of: metric)), kind, of: metric)
+            }
+        }
+
+        if let raw = json["bar"] {
+            let names = (raw as? [Any])?.compactMap { $0 as? String } ?? []
+            var chosen: [Metric] = []
+            for name in names {
+                if let metric = Metric.allCases.first(where: { $0.jsonID == name.lowercased() }) {
+                    chosen.append(metric)
+                } else {
+                    problems.append(L("bar: \"%@\" não existe (use cpu, mem, disk, power, net)", name))
+                }
+            }
+            let ordered = Metric.allCases.filter { chosen.contains($0) }
+            if ordered.isEmpty {
+                problems.append(L("bar: escolha pelo menos um gráfico"))
+            } else {
+                prefs.bar = ordered
+            }
+        }
 
         switch (json["label"] as? String)?.lowercased() {
         case nil, "text", "texto": prefs.useIcons = false

@@ -12,20 +12,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var outsideClickMonitor: Any?
     private var animationTimer: Timer?
     private var intervalSubscription: AnyCancellable?
+    private var barSubscription: AnyCancellable?
+    private let padding: CGFloat = 4
     private let graphView = StatusGraphView()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let padding: CGFloat = 4
-        statusItem = NSStatusBar.system.statusItem(withLength: StatusRenderer.size.width + padding * 2)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(togglePanel(_:))
-            graphView.frame = NSRect(
-                x: padding,
-                y: ((button.bounds.height - StatusRenderer.size.height) / 2).rounded(),
-                width: StatusRenderer.size.width,
-                height: StatusRenderer.size.height
-            )
             graphView.autoresizingMask = [.minYMargin, .maxYMargin]
             graphView.render = { [weak self] in self?.drawStatusItem() }
             button.addSubview(graphView)
@@ -38,6 +33,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         monitor.onUpdate = { [weak self] in self?.sampleArrived() }
         monitor.setInterval(TimeInterval(preferences.current.interval))
+        applyBar(preferences.current.bar)
+        // Ligou ou desligou um gráfico na paleta (ou no JSON): muda a barra e o que é lido.
+        barSubscription = preferences.$current
+            .map(\.bar)
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] bar in
+                MainActor.assumeIsolated { self?.applyBar(bar) }
+            }
         monitor.start()
         scheduleAnimation()
 
@@ -89,12 +93,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         animationTimer = animation
     }
 
+    /// Gráficos da barra que este Mac tem (sem bateria, a energia fica de fora).
+    private static func shown(_ bar: [Metric]) -> [Metric] {
+        let shown = bar.filter(Metric.available.contains)
+        return shown.isEmpty ? [.cpu] : shown
+    }
+
+    private func applyBar(_ bar: [Metric]) {
+        let metrics = Self.shown(bar)
+        monitor.setMetrics(metrics)
+        let size = StatusRenderer.size(count: metrics.count)
+        statusItem.length = size.width + padding * 2
+        if let button = statusItem.button {
+            graphView.frame = NSRect(
+                x: padding,
+                y: ((button.bounds.height - size.height) / 2).rounded(),
+                width: size.width,
+                height: size.height
+            )
+        }
+        redrawStatusItem()
+    }
+
+    /// Os gráficos da barra com seus históricos e cores.
+    static func barItems(monitor: Monitor, preferences: Preferences) -> [BarItem] {
+        monitor.metrics.map { metric in
+            BarItem(
+                metric: metric,
+                values: monitor.history(metric),
+                text: preferences.color(.text, of: metric),
+                paint: preferences.graphPaint(for: metric, pressure: monitor.memory?.pressure ?? .normal)
+            )
+        }
+    }
+
     private func sampleArrived() {
         preferences.reloadIfChanged()
         redrawStatusItem()
-        if let memory = monitor.memory {
-            statusItem.button?.toolTip = L("CPU %@ · Memória %@ de %@", Format.percent(monitor.cpu.total), Format.gigabytes(memory.used), Format.gigabytes(memory.total))
-        }
+        statusItem.button?.toolTip = monitor.metrics.compactMap { metric -> String? in
+            guard let latest = monitor.history(metric).last else { return nil }
+            return "\(metric.name) \(metric.fullValue(latest))"
+        }.joined(separator: " · ")
     }
 
     private func redrawStatusItem() {
@@ -103,10 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func drawStatusItem() {
         StatusRenderer.draw(
-            cpu: monitor.cpuHistory,
-            memory: monitor.memoryHistory,
-            pressure: monitor.memory?.pressure ?? .normal,
-            preferences: preferences.current,
+            items: Self.barItems(monitor: monitor, preferences: preferences.current),
+            useIcons: preferences.current.useIcons,
             phase: monitor.phase()
         )
     }
@@ -159,10 +196,8 @@ enum Snapshot {
 
             appearance.performAsCurrentDrawingAppearance {
                 let image = StatusRenderer.image(
-                    cpu: monitor.cpuHistory,
-                    memory: monitor.memoryHistory,
-                    pressure: monitor.memory?.pressure ?? .normal,
-                    preferences: preferences.current,
+                    items: AppDelegate.barItems(monitor: monitor, preferences: preferences.current),
+                    useIcons: preferences.current.useIcons,
                     phase: monitor.phase()
                 )
                 let canvas = NSSize(width: image.size.width + 16, height: 24)

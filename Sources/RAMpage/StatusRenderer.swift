@@ -1,6 +1,15 @@
 import AppKit
 
-/// Desenha o ícone da barra: rótulo (texto ou ícone) + percentual + mini gráfico, para CPU e memória.
+/// Um gráfico da barra, pronto para desenhar.
+struct BarItem {
+    let metric: Metric
+    /// Histórico bruto: frações, bytes/s ou watts.
+    let values: [Double]
+    let text: ColorChoice
+    let paint: GraphPaint
+}
+
+/// Desenha o ícone da barra: para cada gráfico escolhido, rótulo (texto ou ícone) + valor + mini gráfico.
 enum StatusRenderer {
     private static let height: CGFloat = 18
     private static let textWidth: CGFloat = 25
@@ -9,46 +18,41 @@ enum StatusRenderer {
     private static let gap: CGFloat = 8
 
     private static var block: CGFloat { textWidth + 3 + graphWidth }
-    static var size: NSSize { NSSize(width: block * 2 + gap, height: height) }
+
+    static func size(count: Int) -> NSSize {
+        let count = CGFloat(max(count, 1))
+        return NSSize(width: block * count + gap * (count - 1), height: height)
+    }
 
     /// Versão em imagem (usada nos snapshots). No app, a barra usa StatusGraphView, que desenha direto.
-    static func image(cpu: [Double], memory: [Double], pressure: MemoryPressure, preferences: Preferences, phase: Double) -> NSImage {
-        NSImage(size: size, flipped: false) { _ in
-            draw(cpu: cpu, memory: memory, pressure: pressure, preferences: preferences, phase: phase)
+    static func image(items: [BarItem], useIcons: Bool, phase: Double) -> NSImage {
+        NSImage(size: size(count: items.count), flipped: false) { _ in
+            draw(items: items, useIcons: useIcons, phase: phase)
             return true
         }
     }
 
     /// Desenha a partir de (0, 0) no contexto atual. As cores "auto" seguem o tema de quem desenha.
-    static func draw(cpu: [Double], memory: [Double], pressure: MemoryPressure, preferences: Preferences, phase: Double) {
-        drawBlock(
-            title: "CPU", symbol: "cpu", values: cpu,
-            text: preferences.cpuColor, graph: preferences.cpuGraphPaint,
-            useIcon: preferences.useIcons, phase: phase, x: 0
-        )
-        drawBlock(
-            title: "MEM", symbol: "memorychip", values: memory,
-            text: preferences.memColor, graph: preferences.memoryGraphPaint(for: pressure),
-            useIcon: preferences.useIcons, phase: phase, x: block + gap
-        )
+    static func draw(items: [BarItem], useIcons: Bool, phase: Double) {
+        for (index, item) in items.enumerated() {
+            drawBlock(item, useIcon: useIcons, phase: phase, x: CGFloat(index) * (block + gap))
+        }
     }
 
-    private static func drawBlock(
-        title: String, symbol: String, values: [Double],
-        text: ColorChoice, graph: GraphPaint, useIcon: Bool, phase: Double, x: CGFloat
-    ) {
-        let latest = values.last ?? 0
-        // nil = automático: rótulo em cinza e percentual na cor do texto do sistema.
-        let textColor: NSColor? = switch text {
+    private static func drawBlock(_ item: BarItem, useIcon: Bool, phase: Double, x: CGFloat) {
+        let metric = item.metric
+        let latest = item.values.last
+        // nil = automático: rótulo em cinza e valor na cor do texto do sistema.
+        let textColor: NSColor? = switch item.text {
         case .automatic: nil
-        case .byUsage: UsageColors.color(for: latest)
+        case .byUsage: UsageColors.color(for: (latest ?? 0) / metric.reference)
         case .custom(let color): color
         }
 
-        // Rótulo centralizado acima do percentual.
+        // Rótulo centralizado acima do valor.
         let labelColor = textColor ?? .secondaryLabelColor
         if useIcon,
-           let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: title)?
+           let icon = NSImage(systemSymbolName: metric.symbol, accessibilityDescription: metric.shortTitle)?
             .withSymbolConfiguration(
                 NSImage.SymbolConfiguration(pointSize: 7.5, weight: .bold)
                     .applying(NSImage.SymbolConfiguration(paletteColors: [labelColor]))
@@ -64,17 +68,23 @@ enum StatusRenderer {
                 .font: NSFont.systemFont(ofSize: 7.5, weight: .semibold),
                 .foregroundColor: labelColor,
             ]
-            let titleWidth = (title as NSString).size(withAttributes: titleAttributes).width
-            (title as NSString).draw(at: NSPoint(x: x + (textWidth - titleWidth) / 2, y: 9), withAttributes: titleAttributes)
+            let title = metric.shortTitle as NSString
+            let titleWidth = title.size(withAttributes: titleAttributes).width
+            title.draw(at: NSPoint(x: x + (textWidth - titleWidth) / 2, y: 9), withAttributes: titleAttributes)
         }
 
-        let valueAttributes: [NSAttributedString.Key: Any] = [
+        // Valores que não cabem (ex.: "1,2G") encolhem a fonte em vez de invadir o gráfico.
+        let valueText = (latest.map(metric.compactValue) ?? "–") as NSString
+        var valueAttributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
             .foregroundColor: textColor ?? .labelColor,
         ]
-        let percent = "\(Int((latest * 100).rounded()))%" as NSString
-        let valueWidth = percent.size(withAttributes: valueAttributes).width
-        percent.draw(at: NSPoint(x: x + (textWidth - valueWidth) / 2, y: -1.5), withAttributes: valueAttributes)
+        var valueWidth = valueText.size(withAttributes: valueAttributes).width
+        if valueWidth > textWidth + 2 {
+            valueAttributes[.font] = NSFont.monospacedDigitSystemFont(ofSize: 10 * (textWidth + 2) / valueWidth, weight: .semibold)
+            valueWidth = valueText.size(withAttributes: valueAttributes).width
+        }
+        valueText.draw(at: NSPoint(x: x + (textWidth - valueWidth) / 2, y: -1.5), withAttributes: valueAttributes)
 
         let frame = NSRect(x: x + textWidth + 3, y: 1, width: graphWidth, height: height - 2)
         let background = NSBezierPath(roundedRect: frame, xRadius: 2.5, yRadius: 2.5)
@@ -82,11 +92,13 @@ enum StatusRenderer {
         background.fill()
 
         guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let window = item.values.suffix(samplesShown + 1)
+        let scale = metric.scale(for: window)
         NSGraphicsContext.saveGraphicsState()
         background.addClip()
         GraphDrawing.draw(
-            in: context, frame: frame, values: values, samplesShown: samplesShown,
-            phase: phase, paint: graph, lineWidth: 1, fillAlpha: 0.35
+            in: context, frame: frame, values: window.map { $0 / scale }, samplesShown: samplesShown,
+            phase: phase, paint: item.paint, lineWidth: 1, fillAlpha: 0.35, usageTop: metric.reference / scale
         )
         NSGraphicsContext.restoreGraphicsState()
     }

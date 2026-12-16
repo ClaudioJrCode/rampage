@@ -1,64 +1,52 @@
 import AppKit
 import SwiftUI
 
-/// Cada cor configurável da barra.
-enum ColorSlot: CaseIterable, Identifiable {
-    case cpuText, cpuGraph, memText, memGraph
-
-    var id: Self { self }
+/// Uma cor configurável da barra: o texto ou o gráfico de um dos gráficos.
+struct ColorSlot: Hashable {
+    let metric: Metric
+    let kind: ColorKind
 
     var title: String {
-        switch self {
-        case .cpuText: return L("Texto da CPU")
-        case .cpuGraph: return L("Gráfico da CPU")
-        case .memText: return L("Texto da memória")
-        case .memGraph: return L("Gráfico da memória")
-        }
+        kind == .text ? L("Texto: %@", metric.name) : L("Gráfico: %@", metric.name)
     }
 
     /// Nome do valor automático, mostrado quando nenhuma cor foi escolhida.
     var automatic: String {
-        switch self {
-        case .cpuText, .memText: return L("Automático")
-        case .cpuGraph: return L("Azul")
-        case .memGraph: return L("Pela pressão")
-        }
-    }
-
-    var keyPath: WritableKeyPath<Preferences, ColorChoice> {
-        switch self {
-        case .cpuText: return \.cpuColor
-        case .cpuGraph: return \.graphicCPUColor
-        case .memText: return \.memColor
-        case .memGraph: return \.graphicMemColor
+        guard kind == .graph else { return L("Automático") }
+        switch metric {
+        case .cpu: return L("Azul")
+        case .memory: return L("Pela pressão")
+        case .disk: return L("Roxo")
+        case .energy: return L("Laranja")
+        case .network: return L("Ciano")
         }
     }
 
     /// Como desenhar a bolinha do valor automático.
     var automaticStyle: AnyShapeStyle {
-        switch self {
-        case .cpuText, .memText:
+        switch (kind, metric) {
+        case (.text, _):
             // Metade clara, metade escura: segue o tema da barra.
             return AnyShapeStyle(LinearGradient(
                 stops: [.init(color: .white, location: 0.5), .init(color: .black, location: 0.5)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             ))
-        case .cpuGraph:
-            return AnyShapeStyle(Color(nsColor: .systemBlue))
-        case .memGraph:
+        case (.graph, .memory):
             return AnyShapeStyle(LinearGradient(
                 colors: [Color(nsColor: .systemGreen), Color(nsColor: .systemOrange), Color(nsColor: .systemRed)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             ))
+        case (.graph, _):
+            return AnyShapeStyle(Color(nsColor: metric.automaticGraphColor))
         }
     }
 
-    /// Texto ao lado da cor quando não é uma cor fixa.
-    func caption(for choice: ColorChoice) -> String? {
+    /// Texto que explica a cor atual quando não é uma cor fixa.
+    func caption(for choice: ColorChoice) -> String {
         switch choice {
         case .automatic: return automatic
         case .byUsage: return L("Por uso")
-        case .custom: return nil
+        case .custom(let color): return color.hexString
         }
     }
 
@@ -75,11 +63,7 @@ enum ColorSlot: CaseIterable, Identifiable {
 
     /// Cor inicial da janela "Outra cor…" quando o valor é automático.
     var automaticColor: NSColor {
-        switch self {
-        case .cpuText, .memText: return .white
-        case .cpuGraph: return .systemBlue
-        case .memGraph: return .systemGreen
-        }
+        kind == .text ? .white : metric.automaticGraphColor
     }
 }
 
@@ -107,8 +91,8 @@ private let presets: [Preset] = [
     Preset(name: L("Rosa"), hex: "#FF375F"),
 ]
 
-/// Paleta do painel: toque numa cor e escolha entre as cores prontas, o automático ou outra cor.
-/// Cada mudança vale na hora e é guardada no preferences.json.
+/// Ajustes do painel: quais gráficos aparecem na barra, a cor do texto e do gráfico de cada um,
+/// rótulo e intervalo. Cada mudança vale na hora e é guardada no preferences.json.
 struct ColorSettings: View {
     @ObservedObject var preferences: PreferencesStore
     @State private var expanded: ColorSlot?
@@ -116,33 +100,58 @@ struct ColorSettings: View {
     var body: some View {
         let prefs = preferences.current
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("Cores da barra")).font(.headline)
+            HStack {
+                Text(L("Gráficos na barra")).font(.headline)
+                Spacer()
+                Text(L("Texto")).frame(width: 34)
+                Text(L("Gráfico")).frame(width: 44)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
 
-            ForEach(ColorSlot.allCases) { slot in
-                let value = prefs[keyPath: slot.keyPath]
+            ForEach(Metric.allCases) { metric in
+                let isOn = prefs.bar.contains(metric)
+                let available = Metric.available.contains(metric)
                 VStack(alignment: .leading, spacing: 8) {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.15)) { expanded = expanded == slot ? nil : slot }
-                    } label: {
-                        HStack {
-                            Text(slot.title)
-                            Spacer()
-                            if let caption = slot.caption(for: value) {
-                                Text(caption).font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Toggle(metric.name, isOn: Binding(
+                            get: { isOn && available },
+                            set: { on in
+                                preferences.update { prefs in
+                                    let chosen = Set(prefs.bar).union(on ? [metric] : []).subtracting(on ? [] : [metric])
+                                    prefs.bar = Metric.allCases.filter(chosen.contains)
+                                }
                             }
-                            Swatch(style: slot.swatchStyle(for: value), size: 18, selected: false)
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .rotationEffect(.degrees(expanded == slot ? 180 : 0))
+                        ))
+                        .toggleStyle(.checkbox)
+                        // O último gráfico ligado não pode sair: a barra ficaria vazia.
+                        .disabled(!available || (isOn && prefs.bar.filter(Metric.available.contains).count == 1))
+                        if !available {
+                            Text(L("sem bateria neste Mac")).font(.caption).foregroundStyle(.secondary)
                         }
-                        .contentShape(Rectangle())
+                        Spacer()
+                        ForEach([ColorKind.text, .graph], id: \.self) { kind in
+                            let slot = ColorSlot(metric: metric, kind: kind)
+                            let value = prefs.color(kind, of: metric)
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.15)) { expanded = expanded == slot ? nil : slot }
+                            } label: {
+                                Swatch(style: slot.swatchStyle(for: value), size: 18, selected: expanded == slot)
+                                    .frame(width: kind == .text ? 34 : 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help("\(slot.title) · \(slot.caption(for: value))")
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .opacity(available ? 1 : 0.5)
 
-                    if expanded == slot {
-                        SwatchGrid(slot: slot, current: value) { choice in
-                            preferences.update { $0[keyPath: slot.keyPath] = choice }
+                    if let slot = expanded, slot.metric == metric {
+                        Text("\(slot.title) · \(slot.caption(for: prefs.color(slot.kind, of: metric)))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        SwatchGrid(slot: slot, current: prefs.color(slot.kind, of: metric)) { choice in
+                            preferences.update { $0.setColor(choice, slot.kind, of: metric) }
                         }
                     }
                 }
@@ -156,7 +165,7 @@ struct ColorSettings: View {
                     get: { prefs.useIcons },
                     set: { useIcons in preferences.update { $0.useIcons = useIcons } }
                 )) {
-                    Text(L("CPU / MEM")).tag(false)
+                    Text(L("Texto")).tag(false)
                     Text(L("Ícones")).tag(true)
                 }
                 .pickerStyle(.segmented)
@@ -164,6 +173,7 @@ struct ColorSettings: View {
                 .fixedSize()
             }
             .font(.callout)
+            .padding(.top, 4)
 
             HStack {
                 Text(L("Atualizar a cada"))
@@ -183,7 +193,7 @@ struct ColorSettings: View {
             .font(.callout)
             .help(L("Intervalos maiores gastam menos CPU; a animação continua suave."))
 
-            Button(L("Restaurar cores padrão")) {
+            Button(L("Restaurar padrão")) {
                 expanded = nil
                 preferences.resetToDefaults()
             }

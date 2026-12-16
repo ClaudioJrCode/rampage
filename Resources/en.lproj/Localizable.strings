@@ -1,10 +1,5 @@
 /* RAMpage: English. A chave é o texto em português usado no código (L("…")). */
 
-"CPU %@ · Memória %@ de %@" = "CPU %@ · Memory %@ of %@";
-"Texto da CPU" = "CPU text";
-"Gráfico da CPU" = "CPU graph";
-"Texto da memória" = "Memory text";
-"Gráfico da memória" = "Memory graph";
 "Automático" = "Automatic";
 "Azul" = "Blue";
 "Pela pressão" = "By pressure";
@@ -22,11 +17,8 @@
 "Índigo" = "Indigo";
 "Roxo" = "Purple";
 "Rosa" = "Pink";
-"Cores da barra" = "Menu bar colors";
 "Rótulo" = "Label";
-"CPU / MEM" = "CPU / MEM";
 "Ícones" = "Icons";
-"Restaurar cores padrão" = "Restore default colors";
 "Por uso: verde até 50%, amarelo perto de 70%, vermelho a partir de 90%" = "By usage: green up to 50%, yellow around 70%, red from 90%";
 "Outra cor…" = "Other color…";
 "Usuário %@ · Sistema %@" = "User %@ · System %@";
@@ -37,7 +29,6 @@
 "Detalhes memória" = "Memory details";
 "Abrir ao iniciar sessão" = "Open at login";
 "Voltar para os processos" = "Back to processes";
-"Escolher as cores da barra" = "Choose menu bar colors";
 "Monitor de Atividade" = "Activity Monitor";
 "Sair" = "Quit";
 "preferences.json não é um JSON válido" = "preferences.json is not valid JSON";
@@ -50,3 +41,22 @@
 "Atualizar a cada" = "Update every";
 "Intervalos maiores gastam menos CPU; a animação continua suave." = "Longer intervals use less CPU; the animation stays smooth.";
 "interval: use 1, 2 ou 3" = "interval: use 1, 2 or 3";
+"Texto: %@" = "Text: %@";
+"Gráfico: %@" = "Graph: %@";
+"Gráficos na barra" = "Graphs in the menu bar";
+"Texto" = "Text";
+"Gráfico" = "Graph";
+"sem bateria neste Mac" = "no battery on this Mac";
+"Restaurar padrão" = "Restore defaults";
+"Disco" = "Disk";
+"Energia" = "Power";
+"Rede" = "Network";
+"Escolher gráficos e cores da barra" = "Choose the menu bar graphs and colors";
+"Bateria %@ · carregando" = "Battery %@ · charging";
+"Bateria %@ · na tomada" = "Battery %@ · plugged in";
+"Bateria %@ · %@ restantes" = "Battery %@ · %@ left";
+"Bateria %@ · descarregando" = "Battery %@ · discharging";
+"Recebendo %@ · Enviando %@" = "Receiving %@ · Sending %@";
+"bar: \"%@\" não existe (use cpu, mem, disk, power, net)" = "bar: \"%@\" does not exist (use cpu, mem, disk, power, net)";
+"bar: escolha pelo menos um gráfico" = "bar: choose at least one graph";
+"Leitura %@ · Gravação %@ · %@ livres" = "Read %@ · Write %@ · %@ free";
