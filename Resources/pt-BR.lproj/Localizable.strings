@@ -28,7 +28,6 @@
 "Detalhes CPU" = "Detalhes CPU";
 "Detalhes memória" = "Detalhes memória";
 "Abrir ao iniciar sessão" = "Abrir ao iniciar sessão";
-"Voltar para os processos" = "Voltar para os processos";
 "Monitor de Atividade" = "Monitor de Atividade";
 "Sair" = "Sair";
 "preferences.json não é um JSON válido" = "preferences.json não é um JSON válido";
@@ -51,7 +50,6 @@
 "Disco" = "Disco";
 "Energia" = "Energia";
 "Rede" = "Rede";
-"Escolher gráficos e cores da barra" = "Escolher gráficos e cores da barra";
 "Bateria %@ · carregando" = "Bateria %@ · carregando";
 "Bateria %@ · na tomada" = "Bateria %@ · na tomada";
 "Bateria %@ · %@ restantes" = "Bateria %@ · %@ restantes";
@@ -60,3 +58,5 @@
 "bar: \"%@\" não existe (use cpu, mem, disk, power, net)" = "bar: \"%@\" não existe (use cpu, mem, disk, power, net)";
 "bar: escolha pelo menos um gráfico" = "bar: escolha pelo menos um gráfico";
 "Leitura %@ · Gravação %@ · %@ livres" = "Leitura %@ · Gravação %@ · %@ livres";
+"Ajustes" = "Ajustes";
+"Voltar" = "Voltar";

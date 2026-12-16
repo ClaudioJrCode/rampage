@@ -103,11 +103,13 @@ struct ColorSettings: View {
             HStack {
                 Text(L("Gráficos na barra")).font(.headline)
                 Spacer()
-                Text(L("Texto")).frame(width: 34)
-                Text(L("Gráfico")).frame(width: 44)
+                Group {
+                    Text(L("Texto")).frame(width: 34)
+                    Text(L("Gráfico")).frame(width: 44)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
 
             ForEach(Metric.allCases) { metric in
                 let isOn = prefs.bar.contains(metric)

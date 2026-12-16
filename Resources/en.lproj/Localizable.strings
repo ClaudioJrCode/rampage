@@ -28,7 +28,6 @@
 "Detalhes CPU" = "CPU details";
 "Detalhes memória" = "Memory details";
 "Abrir ao iniciar sessão" = "Open at login";
-"Voltar para os processos" = "Back to processes";
 "Monitor de Atividade" = "Activity Monitor";
 "Sair" = "Quit";
 "preferences.json não é um JSON válido" = "preferences.json is not valid JSON";
@@ -51,7 +50,6 @@
 "Disco" = "Disk";
 "Energia" = "Power";
 "Rede" = "Network";
-"Escolher gráficos e cores da barra" = "Choose the menu bar graphs and colors";
 "Bateria %@ · carregando" = "Battery %@ · charging";
 "Bateria %@ · na tomada" = "Battery %@ · plugged in";
 "Bateria %@ · %@ restantes" = "Battery %@ · %@ left";
@@ -60,3 +58,5 @@
 "bar: \"%@\" não existe (use cpu, mem, disk, power, net)" = "bar: \"%@\" does not exist (use cpu, mem, disk, power, net)";
 "bar: escolha pelo menos um gráfico" = "bar: choose at least one graph";
 "Leitura %@ · Gravação %@ · %@ livres" = "Read %@ · Write %@ · %@ free";
+"Ajustes" = "Settings";
+"Voltar" = "Back";

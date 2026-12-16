@@ -212,8 +212,8 @@ enum Snapshot {
             }
 
             // ImageRenderer desenha texto e gráficos; controles nativos (botões, picker) saem como esboço.
-            for (suffix, colors) in [("", false), ("-cores", true)] {
-                let panel = PanelView(monitor: monitor, processes: processes, preferences: preferences, showingColors: colors)
+            for (suffix, settings) in [("", false), ("-ajustes", true)] {
+                let panel = PanelView(monitor: monitor, processes: processes, preferences: preferences, showingSettings: settings)
                     .background(Color(nsColor: .windowBackgroundColor))
                     .environment(\.colorScheme, appearanceName == .darkAqua ? .dark : .light)
                 let renderer = ImageRenderer(content: panel)

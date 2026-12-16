@@ -6,7 +6,7 @@ Descubra quem está detonando seu Mac: CPU, memória, disco, energia e rede com 
 
 - **Na barra:** você escolhe os gráficos: CPU (%), memória (%), disco (MB/s lidos + gravados), energia (consumo do Mac em watts) e rede (MB/s recebidos + enviados), cada um com as últimas 30 leituras rolando suave. Começa com CPU e memória.
 - **Ao clicar:** painel com as últimas 120 leituras (2 a 6 minutos) de cada gráfico da barra e seus detalhes (CPU de usuário e sistema; memória em GB, swap e pressão; leitura, gravação e espaço livre; bateria e tempo restante; download e upload), mais os processos que mais gastam CPU ou memória. A CPU de cada processo aparece em % do Mac inteiro, na mesma escala do total (o Monitor de Atividade conta por núcleo, então lá os números são maiores).
-- **Cores:** escolha as cores da barra pela paleta do painel, inclusive "Por uso" (verde, amarelo e vermelho conforme o percentual).
+- **Ajustes:** pela engrenagem do painel, escolha os gráficos da barra e suas cores, inclusive "Por uso" (verde, amarelo e vermelho conforme o percentual). Com mais de 2 gráficos, o painel abre em duas colunas.
 - **Leve:** só lê o que está na barra. Com CPU e memória, cerca de 1% a 1,4% de um núcleo atualizando a cada 1 s, ou 0,4% a cada 3 s; com os 5 gráficos, cerca de 2,3% a cada 1 s (num Mac de 8 núcleos, isso é 0,29% do total).
 - **Idiomas:** português do Brasil, inglês e espanhol, seguindo o idioma do Mac.
 
@@ -24,11 +24,11 @@ O instalador baixa o código, compila no seu Mac e coloca o app em `/Application
 
 **Atualizar:** rode o mesmo comando.
 
-**Abrir ao ligar o Mac:** clique no RAMpage na barra e marque "Abrir ao iniciar sessão" no rodapé do painel.
+**Abrir ao ligar o Mac:** clique no RAMpage na barra e abra os Ajustes (engrenagem) e marque "Abrir ao iniciar sessão".
 
 ### Desinstalar
 
-Desmarque "Abrir ao iniciar sessão" no painel, clique em "Sair" e rode:
+Desmarque "Abrir ao iniciar sessão" nos Ajustes do painel, clique em "Sair" e rode:
 
 ```bash
 rm -rf /Applications/RAMpage.app ~/Library/Application\ Support/RAMpage
@@ -36,7 +36,7 @@ rm -rf /Applications/RAMpage.app ~/Library/Application\ Support/RAMpage
 
 ## Gráficos, cores e atualização
 
-Clique no ícone de paleta no rodapé do painel. Em **Gráficos na barra**, marque os gráficos que quer ver (pelo menos um). Em Macs sem bateria, Energia fica indisponível.
+Clique na engrenagem no rodapé do painel para abrir os **Ajustes**. Em **Gráficos na barra**, marque os gráficos que quer ver (pelo menos um). Em Macs sem bateria, Energia fica indisponível.
 
 Ao lado de cada gráfico há duas bolinhas, a cor do **texto** e a do **gráfico**. Toque numa delas para escolher:
 

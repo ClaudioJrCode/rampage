@@ -2,87 +2,92 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-/// Painel que abre ao clicar no ícone da barra.
+/// Painel que abre ao clicar no ícone da barra: os gráficos e os processos. A engrenagem troca o
+/// conteúdo pela tela de ajustes.
 struct PanelView: View {
     @ObservedObject var monitor: Monitor
     @ObservedObject var processes: ProcessList
     @ObservedObject var preferences: PreferencesStore
-    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var showingColors: Bool
+    @State private var showingSettings: Bool
 
-    init(monitor: Monitor, processes: ProcessList, preferences: PreferencesStore, showingColors: Bool = false) {
+    /// Até 2 gráficos: uma coluna. Mais que isso: duas colunas, para nenhum gráfico encolher.
+    static let columnWidth: CGFloat = 328
+    static let columnSpacing: CGFloat = 24
+
+    init(monitor: Monitor, processes: ProcessList, preferences: PreferencesStore, showingSettings: Bool = false) {
         self.monitor = monitor
         self.processes = processes
         self.preferences = preferences
-        _showingColors = State(initialValue: showingColors)
+        _showingSettings = State(initialValue: showingSettings)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(monitor.metrics) { metric in
-                MetricSection(
-                    metric: metric,
-                    title: metric.name,
-                    value: value(of: metric),
-                    detail: detail(of: metric),
-                    monitor: monitor,
-                    paint: preferences.current.graphPaint(for: metric, pressure: monitor.memory?.pressure ?? .normal),
-                    graphHeight: monitor.metrics.count <= 2 ? 64 : monitor.metrics.count == 3 ? 52 : 40
-                )
-            }
-
-            Divider()
-
-            if showingColors {
-                ColorSettings(preferences: preferences)
+        Group {
+            if showingSettings {
+                SettingsScreen(preferences: preferences) { showingSettings = false }
+                    .frame(width: Self.columnWidth)
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Picker(L("Ordenar"), selection: $processes.sort) {
-                        Text(L("Detalhes CPU")).tag(ProcessSort.cpu)
-                        Text(L("Detalhes memória")).tag(ProcessSort.memory)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                main
+            }
+        }
+        .padding(16)
+    }
 
-                    ForEach(processes.top) { row in
-                        HStack {
-                            Text(row.name).lineLimit(1).truncationMode(.middle)
-                            Spacer()
-                            Text(processes.sort == .cpu
-                                 ? "\(row.cpuPercent.formatted(.number.precision(.fractionLength(1))))%"
-                                 : Format.megabytes(row.memoryBytes))
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        .font(.callout)
-                    }
+    private var main: some View {
+        let columns = monitor.metrics.count > 2 ? 2 : 1
+        let width = CGFloat(columns) * Self.columnWidth + CGFloat(columns - 1) * Self.columnSpacing
+        return VStack(alignment: .leading, spacing: 14) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.fixed(Self.columnWidth), spacing: Self.columnSpacing, alignment: .top), count: columns),
+                alignment: .leading,
+                spacing: 14
+            ) {
+                ForEach(monitor.metrics) { metric in
+                    MetricSection(
+                        metric: metric,
+                        title: metric.name,
+                        value: value(of: metric),
+                        detail: detail(of: metric),
+                        monitor: monitor,
+                        paint: preferences.current.graphPaint(for: metric, pressure: monitor.memory?.pressure ?? .normal)
+                    )
                 }
             }
 
             Divider()
 
-            ForEach(preferences.problems, id: \.self) { problem in
-                Label(problem, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 6) {
+                Picker(L("Ordenar"), selection: $processes.sort) {
+                    Text(L("Detalhes CPU")).tag(ProcessSort.cpu)
+                    Text(L("Detalhes memória")).tag(ProcessSort.memory)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                ForEach(processes.top) { row in
+                    HStack {
+                        Text(row.name).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Text(processes.sort == .cpu
+                             ? "\(row.cpuPercent.formatted(.number.precision(.fractionLength(1))))%"
+                             : Format.megabytes(row.memoryBytes))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.callout)
+                }
             }
+
+            Divider()
+
+            ProblemList(problems: preferences.problems)
 
             HStack {
-                Toggle(L("Abrir ao iniciar sessão"), isOn: $opensAtLogin)
-                    .toggleStyle(.checkbox)
-                    .fixedSize()
-                    .onChange(of: opensAtLogin) { enabled in
-                        do {
-                            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                        } catch {
-                            opensAtLogin = SMAppService.mainApp.status == .enabled
-                        }
-                    }
-                Spacer()
-                Button { showingColors.toggle() } label: {
-                    Image(systemName: showingColors ? "paintpalette.fill" : "paintpalette")
+                Button { showingSettings = true } label: {
+                    Image(systemName: "gearshape")
                 }
-                .help(showingColors ? L("Voltar para os processos") : L("Escolher gráficos e cores da barra"))
+                .help(L("Ajustes"))
+                Spacer()
                 Button(L("Monitor de Atividade")) {
                     NSWorkspace.shared.openApplication(
                         at: URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"),
@@ -93,8 +98,61 @@ struct PanelView: View {
             }
             .controlSize(.small)
         }
-        .padding(16)
-        .frame(width: 360)
+        .frame(width: width)
+    }
+}
+
+/// Avisos do preferences.json (cor inválida, JSON quebrado).
+private struct ProblemList: View {
+    let problems: [String]
+
+    var body: some View {
+        ForEach(problems, id: \.self) { problem in
+            Label(problem, systemImage: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+        }
+    }
+}
+
+/// Tela de ajustes: gráficos e cores da barra, rótulo, intervalo e abrir ao iniciar sessão.
+private struct SettingsScreen: View {
+    @ObservedObject var preferences: PreferencesStore
+    let back: () -> Void
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Button(action: back) {
+                    Image(systemName: "chevron.left").font(.body.weight(.semibold))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L("Voltar"))
+                Text(L("Ajustes")).font(.title3.weight(.semibold))
+                Spacer()
+            }
+
+            Divider()
+
+            ColorSettings(preferences: preferences)
+
+            Divider()
+
+            Toggle(L("Abrir ao iniciar sessão"), isOn: $opensAtLogin)
+                .toggleStyle(.checkbox)
+                .onChange(of: opensAtLogin) { enabled in
+                    do {
+                        if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                    } catch {
+                        opensAtLogin = SMAppService.mainApp.status == .enabled
+                    }
+                }
+                .font(.callout)
+
+            ProblemList(problems: preferences.problems)
+        }
     }
 }
 
@@ -143,7 +201,6 @@ private struct MetricSection: View {
     let detail: String
     let monitor: Monitor
     let paint: GraphPaint
-    let graphHeight: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -156,7 +213,7 @@ private struct MetricSection: View {
 
             // O respiro em cima evita que o rótulo do topo encoste no texto de detalhes.
             HistoryGraph(metric: metric, history: monitor.history(metric), monitor: monitor, paint: paint)
-                .frame(height: graphHeight)
+                .frame(height: 64)
                 .padding(.top, 4)
         }
     }
