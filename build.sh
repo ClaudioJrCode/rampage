@@ -17,7 +17,7 @@ codesign --force --sign - "$APP"
 echo "Pronto: $APP"
 
 if [[ "${1:-}" == "install" ]]; then
-    pkill -x MenuBarStats || true
+    pkill -x MenuBarStats && sleep 1 || true
     rm -rf /Applications/MenuBarStats.app
     cp -R "$APP" /Applications/
     echo "Instalado em /Applications/MenuBarStats.app"

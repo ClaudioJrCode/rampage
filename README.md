@@ -2,16 +2,45 @@
 
 Uso de CPU e memória com mini gráficos na barra de menus do macOS.
 
-- **Barra:** CPU e memória em % com os últimos 30 s. A cor da memória segue a pressão de memória do sistema (verde, laranja, vermelho).
-- **Clique:** painel com 2 min de histórico, usuário/sistema, GB usados, swap, top processos por CPU ou memória, e opção de abrir ao iniciar sessão.
+- **Na barra:** CPU e memória em %, com gráfico dos últimos 30 segundos rolando suave.
+- **Ao clicar:** painel com 2 minutos de histórico, CPU de usuário e sistema, memória em GB, swap, pressão de memória e os processos que mais gastam CPU ou memória.
+- **Cores:** escolha as cores da barra pela paleta do painel, inclusive "Por uso" (verde, amarelo e vermelho conforme o percentual).
+- **Leve:** cerca de 1,5% de um núcleo com o painel fechado.
+- **Idiomas:** português do Brasil, inglês e espanhol, seguindo o idioma do Mac.
 
-Lê os dados direto do kernel (`host_statistics`, `sysctl`), com o mesmo critério de "Memória usada" do Monitor de Atividade.
+## Instalar
 
-## Cores e estilo
+Cole no Terminal:
 
-Pelo botão de paleta no rodapé do painel: toque numa cor para ver as cores prontas, o automático ou "outra cor" (janela de cores do macOS). A barra muda na hora.
+```bash
+curl -fsSL https://raw.githubusercontent.com/ClaudioJrCode/menubar-stats/main/install.sh | bash
+```
 
-As escolhas ficam em `~/Library/Application Support/MenuBarStats/preferences.json`, criado no primeiro uso. Quem preferir pode editar o arquivo direto; ao salvar, a barra muda em até 1 s, sem reiniciar.
+O instalador baixa o código, compila no seu Mac e coloca o app em `/Applications`. Como o app é compilado na sua máquina, o macOS não bloqueia a abertura.
+
+**Requisitos:** macOS 13 (Ventura) ou mais novo e as Command Line Tools da Apple. Se elas não estiverem instaladas, o instalador abre a instalação; quando terminar, rode o comando de novo.
+
+**Atualizar:** rode o mesmo comando.
+
+**Abrir ao ligar o Mac:** clique no MenuBar Stats na barra e marque "Abrir ao iniciar sessão" no rodapé do painel.
+
+### Desinstalar
+
+Desmarque "Abrir ao iniciar sessão" no painel, clique em "Sair" e rode:
+
+```bash
+rm -rf /Applications/MenuBarStats.app ~/Library/Application\ Support/MenuBarStats
+```
+
+## Cores
+
+Clique no ícone de paleta no rodapé do painel e toque numa das cores (texto e gráfico, da CPU e da memória). Dá para escolher:
+
+- **Automático:** segue o tema da barra. No gráfico da memória, a cor segue a pressão de memória do sistema.
+- **Por uso:** verde até 50%, amarelo perto de 70%, vermelho a partir de 90%. No gráfico, cada pico fica com a cor da sua altura.
+- **Cores prontas** ou **outra cor** pela janela de cores do macOS.
+
+As escolhas ficam em `~/Library/Application Support/MenuBarStats/preferences.json`. Também dá para editar esse arquivo direto; ao salvar, a barra muda em até 1 segundo.
 
 ```json
 {
@@ -25,28 +54,31 @@ As escolhas ficam em `~/Library/Application Support/MenuBarStats/preferences.jso
 
 | Chave | O que pinta | Valores |
 |---|---|---|
-| `cpu_color` | rótulo e percentual da CPU | `"auto"` (segue o tema) ou cor |
-| `graphic_cpu_color` | gráfico da CPU (barra e painel) | `"auto"` (azul) ou cor |
-| `mem_color` | rótulo e percentual da memória | `"auto"` ou cor |
-| `graphic_mem_color` | gráfico da memória | `"pressure"` (verde/laranja/vermelho conforme a pressão) ou cor |
-| `label` | rótulo acima do % | `"text"` (CPU/MEM) ou `"icon"` (chip e pente de memória) |
+| `cpu_color` | rótulo e percentual da CPU | `"auto"`, `"usage"` ou cor |
+| `graphic_cpu_color` | gráfico da CPU | `"auto"` (azul), `"usage"` ou cor |
+| `mem_color` | rótulo e percentual da memória | `"auto"`, `"usage"` ou cor |
+| `graphic_mem_color` | gráfico da memória | `"pressure"`, `"usage"` ou cor |
+| `label` | rótulo acima do % | `"text"` (CPU/MEM) ou `"icon"` |
 
-Cores em hexadecimal: `"#FFD60A"`, `"#FFF"` ou com transparência `"#FFFFFF99"`. Valor inválido aparece como aviso no painel e usa o padrão.
+Cores em hexadecimal: `"#FFD60A"`, `"#FFF"` ou com transparência `"#FFFFFF99"`. Um valor inválido aparece como aviso no painel e o padrão é usado no lugar.
 
-## Idiomas
-
-Português do Brasil (base), inglês e espanhol. O app segue o idioma do macOS.
-
-Os textos ficam em `Resources/<idioma>.lproj/Localizable.strings`; a chave é a frase em português usada no código com `L("…")`. Para um idioma novo, copie a pasta `pt-BR.lproj`, traduza os valores e adicione o código do idioma em `CFBundleLocalizations` no `Resources/Info.plist`. O `build.sh` roda `tools/check_localizations.py`, que falha se faltar alguma frase.
-
-## Compilar
+## Desenvolvimento
 
 ```bash
+git clone https://github.com/ClaudioJrCode/menubar-stats.git
+cd menubar-stats
 ./build.sh           # gera build/MenuBarStats.app
 ./build.sh install   # e copia para /Applications
-open build/MenuBarStats.app
 ```
 
-Precisa só das Command Line Tools (Swift 5.9+), macOS 13+.
+Os dados vêm direto do kernel (`host_statistics`, `sysctl`), com o mesmo critério de "Memória usada" do Monitor de Atividade. Os gráficos são desenhados com Core Graphics, sem Swift Charts, para gastar pouca CPU.
 
-Para conferir o visual sem abrir: `build/MenuBarStats.app/Contents/MacOS/MenuBarStats --snapshot pasta/` grava PNGs da barra e do painel.
+Para conferir o visual sem abrir o app, `build/MenuBarStats.app/Contents/MacOS/MenuBarStats --snapshot pasta/` grava imagens da barra e do painel em tema claro e escuro.
+
+### Idiomas
+
+Os textos ficam em `Resources/<idioma>.lproj/Localizable.strings`. A chave é a frase em português usada no código com `L("…")`. Para um idioma novo, copie a pasta `pt-BR.lproj`, traduza os valores e adicione o código do idioma em `CFBundleLocalizations` no `Resources/Info.plist`. O `build.sh` roda `tools/check_localizations.py`, que falha se faltar alguma frase.
+
+## Licença
+
+[MIT](LICENSE)
