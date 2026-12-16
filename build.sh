@@ -13,6 +13,7 @@ cp .build/release/RAMpage "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 mkdir -p "$APP/Contents/Resources"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"
 echo "Pronto: $APP"
 

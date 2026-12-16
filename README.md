@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Ícone do RAMpage">
+
 # RAMpage
 
 > Don't f\*ck my Mac.
@@ -83,6 +85,7 @@ git clone https://github.com/ClaudioJrCode/rampage.git
 cd rampage
 ./build.sh           # gera build/RAMpage.app
 ./build.sh install   # e copia para /Applications
+swift tools/make_icon.swift   # redesenha o ícone (Resources/AppIcon.icns)
 ```
 
 Os dados vêm direto do kernel (`host_statistics`, `sysctl`), com o mesmo critério de "Memória usada" do Monitor de Atividade. Os gráficos são desenhados com Core Graphics, sem Swift Charts, para gastar pouca CPU.

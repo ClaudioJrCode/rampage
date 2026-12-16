@@ -9,6 +9,8 @@
         <string>en</string>
         <string>es</string>
     </array>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleExecutable</key><string>RAMpage</string>
     <key>CFBundleIdentifier</key><string>io.github.claudiojrcode.rampage</string>
     <key>CFBundleName</key><string>RAMpage</string>
