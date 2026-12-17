@@ -46,8 +46,8 @@ struct PanelView: View {
                     MetricSection(
                         metric: metric,
                         title: metric.name,
-                        value: value(of: metric),
-                        detail: detail(of: metric),
+                        value: MetricSummary.value(of: metric, monitor: monitor),
+                        detail: MetricSummary.detail(of: metric, monitor: monitor),
                         monitor: monitor,
                         paint: preferences.current.graphPaint(for: metric, pressure: monitor.memory?.pressure ?? .normal)
                     )
@@ -156,8 +156,17 @@ private struct SettingsScreen: View {
     }
 }
 
-extension PanelView {
-    private func value(of metric: Metric) -> String {
+/// Valor e detalhes de cada gráfico, usados no painel e na dica da barra.
+@MainActor
+enum MetricSummary {
+    /// Dica da barra: "Disco: 1,2 MB/s" e, na linha de baixo, os detalhes.
+    static func tooltip(of metric: Metric, monitor: Monitor) -> String {
+        let detail = detail(of: metric, monitor: monitor).trimmingCharacters(in: .whitespaces)
+        let title = "\(metric.name): \(value(of: metric, monitor: monitor))"
+        return detail.isEmpty ? title : "\(title)\n\(detail)"
+    }
+
+    static func value(of metric: Metric, monitor: Monitor) -> String {
         switch metric {
         case .cpu: return Format.percent(monitor.cpu.total)
         case .memory: return monitor.memory.map { Format.gigabytes($0.used) } ?? "–"
@@ -167,7 +176,7 @@ extension PanelView {
         }
     }
 
-    private func detail(of metric: Metric) -> String {
+    static func detail(of metric: Metric, monitor: Monitor) -> String {
         switch metric {
         case .cpu:
             return L("Usuário %@ · Sistema %@", Format.percent(monitor.cpu.user), Format.percent(monitor.cpu.system))

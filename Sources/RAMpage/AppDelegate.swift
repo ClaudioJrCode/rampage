@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSViewToolTipOwner {
     private let monitor = Monitor()
     private let processes = ProcessList()
     private let preferences = PreferencesStore()
@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var intervalSubscription: AnyCancellable?
     private var barSubscription: AnyCancellable?
     private let padding: CGFloat = 4
+    /// Qual gráfico cada área de dica da barra representa.
+    private var tooltipMetrics: [NSView.ToolTipTag: Metric] = [:]
     private let graphView = StatusGraphView()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -111,6 +113,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 width: size.width,
                 height: size.height
             )
+            // Uma dica por gráfico: parar o mouse sobre o disco mostra só o resumo do disco.
+            button.toolTip = nil
+            button.removeAllToolTips()
+            tooltipMetrics = [:]
+            let gap = StatusRenderer.blockGap
+            for (index, metric) in metrics.enumerated() {
+                let block = StatusRenderer.blockFrame(index: index)
+                // A área vai até o meio do espaço entre gráficos (e até a borda nos das pontas).
+                let minX = index == 0 ? 0 : graphView.frame.minX + block.minX - gap / 2
+                let maxX = index == metrics.count - 1 ? statusItem.length : graphView.frame.minX + block.maxX + gap / 2
+                let rect = NSRect(x: minX, y: 0, width: maxX - minX, height: NSStatusBar.system.thickness)
+                tooltipMetrics[button.addToolTip(rect, owner: self, userData: nil)] = metric
+            }
         }
         redrawStatusItem()
     }
@@ -131,10 +146,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func sampleArrived() {
         preferences.reloadIfChanged()
         redrawStatusItem()
-        statusItem.button?.toolTip = monitor.metrics.compactMap { metric -> String? in
-            guard let latest = monitor.history(metric).last else { return nil }
-            return "\(metric.name) \(metric.fullValue(latest))"
-        }.joined(separator: " · ")
     }
 
     private func redrawStatusItem() {
@@ -161,6 +172,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    /// Texto da dica, montado na hora com os valores atuais.
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        guard let metric = tooltipMetrics[tag] else { return "" }
+        return MetricSummary.tooltip(of: metric, monitor: monitor)
     }
 
     func popoverWillShow(_ notification: Notification) {
@@ -223,6 +240,9 @@ enum Snapshot {
                     save(NSBitmapImageRep(cgImage: cgImage), to: dir.appendingPathComponent("painel\(suffix)-\(name).png"))
                 }
             }
+        }
+        for metric in monitor.metrics {
+            print("--- dica \(metric.rawValue):\n\(MetricSummary.tooltip(of: metric, monitor: monitor))")
         }
         print("Snapshots em \(dir.path)")
     }

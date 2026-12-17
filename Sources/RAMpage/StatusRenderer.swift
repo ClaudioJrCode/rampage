@@ -26,6 +26,13 @@ enum StatusRenderer {
         return NSSize(width: block * count + gap * (count - 1), height: height)
     }
 
+    /// Área do gráfico `index` (rótulo, valor e mini gráfico), a partir de (0, 0).
+    static func blockFrame(index: Int) -> NSRect {
+        NSRect(x: CGFloat(index) * (block + gap), y: 0, width: block, height: height)
+    }
+
+    static var blockGap: CGFloat { gap }
+
     /// Versão em imagem (usada nos snapshots). No app, a barra usa StatusGraphView, que desenha direto.
     static func image(items: [BarItem], useIcons: Bool, phase: Double) -> NSImage {
         NSImage(size: size(count: items.count), flipped: false) { _ in
