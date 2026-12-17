@@ -2,6 +2,8 @@
 
 # RAMpage
 
+[![CI](https://github.com/ClaudioJrCode/rampage/actions/workflows/ci.yml/badge.svg)](https://github.com/ClaudioJrCode/rampage/actions/workflows/ci.yml)
+
 > Don't f\*ck my Mac.
 
 Descubra quem está detonando seu Mac: CPU, memória, disco, energia e rede com mini gráficos na barra de menus do macOS, e os processos culpados a um clique.
@@ -86,11 +88,16 @@ cd rampage
 ./build.sh           # gera build/RAMpage.app
 ./build.sh install   # e copia para /Applications
 swift tools/make_icon.swift   # redesenha o ícone (Resources/AppIcon.icns)
+swift test           # testes unitários (Swift Testing; bastam as Command Line Tools)
 ```
 
 Os dados vêm direto do kernel (`host_statistics`, `sysctl`), com o mesmo critério de "Memória usada" do Monitor de Atividade. Os gráficos são desenhados com Core Graphics, sem Swift Charts, para gastar pouca CPU.
 
 Para conferir o visual sem abrir o app, `build/RAMpage.app/Contents/MacOS/RAMpage --snapshot pasta/` grava imagens da barra e do painel em tema claro e escuro.
+
+### CI
+
+A cada push e pull request, o GitHub Actions roda num Mac (`macos-15`): confere as traduções, roda `swift test`, monta o app e confere o pacote (ícone, idiomas, assinatura), abre o app no modo `--snapshot` com todos os gráficos ligados e instala pelo `install.sh` com o código do commit. As imagens geradas ficam como artefato da execução. Veja `.github/workflows/ci.yml`.
 
 ### Idiomas
 

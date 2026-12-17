@@ -121,6 +121,7 @@ final class ProcessList: ObservableObject {
             days = d
             clock = clock[clock.index(after: dash)...]
         }
+        guard !clock.isEmpty else { return nil }
         var total = 0.0
         for part in clock.split(separator: ":") {
             guard let value = Double(part) else { return nil }

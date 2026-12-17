@@ -5,6 +5,7 @@ let package = Package(
     name: "RAMpage",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "RAMpage", path: "Sources/RAMpage")
+        .executableTarget(name: "RAMpage", path: "Sources/RAMpage"),
+        .testTarget(name: "RAMpageTests", dependencies: ["RAMpage"], path: "Tests/RAMpageTests"),
     ]
 )

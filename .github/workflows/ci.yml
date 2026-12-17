@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Build, testes e instalador (macOS)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versões
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Traduções
+        run: python3 tools/check_localizations.py
+
+      - name: Testes unitários
+        run: swift test
+
+      - name: Montar o app
+        run: ./build.sh
+
+      - name: Conferir o pacote do app
+        run: |
+          app=build/RAMpage.app
+          test -x "$app/Contents/MacOS/RAMpage"
+          test -s "$app/Contents/Resources/AppIcon.icns"
+          plutil -lint "$app/Contents/Info.plist"
+          for lang in pt-BR en es; do
+            test -s "$app/Contents/Resources/$lang.lproj/Localizable.strings"
+          done
+          codesign --verify --verbose "$app"
+
+      - name: Teste de fumaça (abre o app e gera as imagens)
+        run: |
+          mkdir -p "$RUNNER_TEMP/prefs"
+          # Todos os gráficos ligados, para passar por todos os leitores (sem bateria, a energia fica de fora).
+          echo '{"bar": ["cpu", "mem", "disk", "power", "net"], "cpu_color": "usage", "graphic_net_color": "usage"}' \
+            > "$RUNNER_TEMP/prefs/preferences.json"
+          # O modo --snapshot espera 15 s, grava os PNGs e sai; o alarme derruba o app se ele travar.
+          RAMPAGE_PREFS="$RUNNER_TEMP/prefs/preferences.json" \
+            perl -e 'alarm 120; exec @ARGV' build/RAMpage.app/Contents/MacOS/RAMpage --snapshot "$RUNNER_TEMP/snapshots" \
+            | tee "$RUNNER_TEMP/snapshot.log"
+          for name in barra painel painel-ajustes; do
+            for theme in claro escuro; do
+              test -s "$RUNNER_TEMP/snapshots/$name-$theme.png"
+            done
+          done
+          grep -q -- "--- dica cpu" "$RUNNER_TEMP/snapshot.log"
+          grep -q -- "--- dica network" "$RUNNER_TEMP/snapshot.log"
+
+      - name: Guardar as imagens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: ${{ runner.temp }}/snapshots
+          if-no-files-found: ignore
+
+      - name: Instalador (install.sh com o código deste commit)
+        run: |
+          RAMPAGE_SOURCE="$GITHUB_WORKSPACE" bash install.sh
+          test -x /Applications/RAMpage.app/Contents/MacOS/RAMpage
+          sleep 5
+          pgrep -x RAMpage
+          pkill -x RAMpage

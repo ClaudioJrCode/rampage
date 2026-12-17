@@ -101,7 +101,8 @@ enum Metric: String, CaseIterable, Identifiable, Sendable {
             let mega = kilo / 1000
             if mega < 9.95 { return "\(Format.decimal(mega))M" }
             if mega < 999.5 { return "\(Int(mega.rounded()))M" }
-            return "\(Format.decimal(mega / 1000))G"
+            let giga = mega / 1000
+            return giga < 9.95 ? "\(Format.decimal(giga))G" : "\(Int(giga.rounded()))G"
         }
     }
 
