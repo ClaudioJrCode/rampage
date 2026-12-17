@@ -221,6 +221,7 @@ private struct MetricSection: View {
 
 /// Gráfico de 120 leituras do painel: mesmo desenho da barra (Core Graphics), com linhas de 0, 50 e
 /// 100% da escala. Nas taxas (disco, rede, energia) a escala acompanha o maior valor visível.
+/// Disco e rede são espelhados: zero no meio, uma direção para cima e a outra para baixo.
 private struct HistoryGraph: View {
     let metric: Metric
     let history: [Double]
@@ -229,7 +230,8 @@ private struct HistoryGraph: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let scale = metric.scale(for: history[...])
+        let split = metric.isSplit ? monitor.splitHistory(metric) : nil
+        let scale = split?.scale(for: metric) ?? metric.scale(for: history[...])
         HStack(spacing: 6) {
             // Só enquanto o painel está aberto: ~15 quadros por leitura de 1 s (o gráfico anda ~3 pt
             // por leitura); com intervalo maior ele anda mais devagar e usa menos quadros.
@@ -251,11 +253,20 @@ private struct HistoryGraph: View {
                         cg.scaleBy(x: 1, y: -1)
                         // Cores do sistema (azul, verde…) resolvidas no tema do painel.
                         NSAppearance(named: colorScheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-                            GraphDrawing.draw(
-                                in: cg, frame: rect, values: history.map { $0 / scale },
-                                samplesShown: Monitor.historyLength - 1, phase: phase, paint: paint,
-                                lineWidth: 1.5, fillAlpha: 0.2, usageTop: metric.reference / scale
-                            )
+                            if let split {
+                                // Zero na linha do meio: leitura/recebido sobe, gravação/enviado desce.
+                                GraphDrawing.drawMirrored(
+                                    in: cg, frame: rect, up: split.up.map { $0 / scale }, down: split.down.map { $0 / scale },
+                                    samplesShown: Monitor.historyLength - 1, phase: phase, paint: paint,
+                                    lineWidth: 1.5, fillAlpha: 0.2, usageTop: metric.reference / scale
+                                )
+                            } else {
+                                GraphDrawing.draw(
+                                    in: cg, frame: rect, values: history.map { $0 / scale },
+                                    samplesShown: Monitor.historyLength - 1, phase: phase, paint: paint,
+                                    lineWidth: 1.5, fillAlpha: 0.2, usageTop: metric.reference / scale
+                                )
+                            }
                         }
                     }
                 }
@@ -264,9 +275,10 @@ private struct HistoryGraph: View {
             VStack(alignment: .trailing) {
                 Text(metric.axisValue(scale)).offset(y: -6)
                 Spacer()
-                Text(metric.axisValue(scale / 2))
+                // Espelhado: a escala vale para as duas metades, com o zero no meio.
+                Text(split == nil ? metric.axisValue(scale / 2) : "0")
                 Spacer()
-                Text(metric.isPercent ? "0%" : "0").offset(y: 6)
+                Text(split == nil ? (metric.isPercent ? "0%" : "0") : metric.axisValue(scale)).offset(y: 6)
             }
             .font(.caption2)
             .monospacedDigit()

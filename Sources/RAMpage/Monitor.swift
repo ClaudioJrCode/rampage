@@ -13,6 +13,8 @@ final class Monitor: ObservableObject {
     @Published private(set) var network: NetworkSample?
     /// Histórico de cada gráfico: frações (CPU, memória), bytes/s (disco, rede) ou watts (energia).
     @Published private(set) var histories: [Metric: [Double]] = [:]
+    /// Disco e rede: histórico de cada direção, para o gráfico espelhado (ver `Metric.isSplit`).
+    @Published private(set) var splitHistories: [Metric: SplitHistory] = [:]
     /// Gráficos lidos agora, na ordem da barra.
     @Published private(set) var metrics: [Metric] = [.cpu, .memory]
 
@@ -38,11 +40,14 @@ final class Monitor: ObservableObject {
 
     func history(_ metric: Metric) -> [Double] { histories[metric] ?? [] }
 
+    func splitHistory(_ metric: Metric) -> SplitHistory? { splitHistories[metric] }
+
     /// Troca os gráficos lidos. Um gráfico que sai perde o histórico; ao voltar, começa do zero.
     func setMetrics(_ newMetrics: [Metric]) {
         guard newMetrics != metrics else { return }
         for removed in metrics where !newMetrics.contains(removed) {
             histories[removed] = nil
+            splitHistories[removed] = nil
             switch removed {
             case .cpu, .memory: break
             case .disk: disk = nil; diskReader.reset()
@@ -84,11 +89,17 @@ final class Monitor: ObservableObject {
     private func tick() {
         lastSampleDate = Date()
         var histories = self.histories
+        var splitHistories = self.splitHistories
         func append(_ value: Double, to metric: Metric) {
             var history = histories[metric] ?? []
             history.append(metric.isPercent ? min(max(value, 0), 1) : max(value, 0))
             if history.count > Self.historyLength { history.removeFirst(history.count - Self.historyLength) }
             histories[metric] = history
+        }
+        func appendSplit(_ up: Double, _ down: Double, to metric: Metric) {
+            var split = splitHistories[metric] ?? SplitHistory()
+            split.append(up: up, down: down, limit: Self.historyLength)
+            splitHistories[metric] = split
         }
 
         for metric in metrics {
@@ -98,14 +109,47 @@ final class Monitor: ObservableObject {
             case .memory:
                 if let sample = sampler.readMemory() { memory = sample; append(sample.fraction, to: .memory) }
             case .disk:
-                if let sample = diskReader.read() { disk = sample; append(sample.total, to: .disk) }
+                if let sample = diskReader.read() {
+                    disk = sample
+                    append(sample.total, to: .disk)
+                    appendSplit(sample.readRate, sample.writeRate, to: .disk)
+                }
             case .energy:
                 if let sample = energyReader.read() { energy = sample; append(sample.watts, to: .energy) }
             case .network:
-                if let sample = networkReader.read() { network = sample; append(sample.total, to: .network) }
+                if let sample = networkReader.read() {
+                    network = sample
+                    append(sample.total, to: .network)
+                    appendSplit(sample.downloadRate, sample.uploadRate, to: .network)
+                }
             }
         }
         self.histories = histories
+        self.splitHistories = splitHistories
         onUpdate?()
+    }
+}
+
+/// As duas direções de um gráfico espelhado: `up` fica acima do zero (leitura, recebido) e `down`
+/// abaixo (gravação, enviado). Valores em bytes/s.
+struct SplitHistory: Equatable {
+    var up: [Double] = []
+    var down: [Double] = []
+
+    mutating func append(up: Double, down: Double, limit: Int) {
+        self.up.append(max(up, 0))
+        self.down.append(max(down, 0))
+        if self.up.count > limit { self.up.removeFirst(self.up.count - limit) }
+        if self.down.count > limit { self.down.removeFirst(self.down.count - limit) }
+    }
+
+    /// Últimas `count` leituras de cada direção.
+    func suffix(_ count: Int) -> SplitHistory {
+        SplitHistory(up: Array(up.suffix(count)), down: Array(down.suffix(count)))
+    }
+
+    /// Escala comum às duas metades: a maior leitura de qualquer direção.
+    func scale(for metric: Metric) -> Double {
+        metric.scale(for: (up + down)[...])
     }
 }

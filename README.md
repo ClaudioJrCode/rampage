@@ -6,10 +6,10 @@
 
 Descubra quem está detonando seu Mac: CPU, memória, disco, energia e rede com mini gráficos na barra de menus do macOS, e os processos culpados a um clique.
 
-- **Na barra:** você escolhe os gráficos: CPU (%), memória (%), disco (MB/s lidos + gravados), energia (consumo do Mac em watts) e rede (MB/s recebidos + enviados), cada um com as últimas 30 leituras rolando suave. Começa com CPU e memória.
+- **Na barra:** você escolhe os gráficos: CPU (%), memória (%), disco (MB/s lidos e gravados), energia (consumo do Mac em watts) e rede (MB/s recebidos e enviados), cada um com as últimas 30 leituras rolando suave. Disco e rede têm gráfico espelhado: zero no meio, leitura e download para cima, gravação e upload para baixo. Começa com CPU e memória.
 - **Ao clicar:** painel com as últimas 120 leituras (2 a 6 minutos) de cada gráfico da barra e seus detalhes (CPU de usuário e sistema; memória em GB, swap e pressão; leitura, gravação e espaço livre; bateria e tempo restante; download e upload), mais os processos que mais gastam CPU ou memória. A CPU de cada processo aparece em % do Mac inteiro, na mesma escala do total (o Monitor de Atividade conta por núcleo, então lá os números são maiores).
 - **Ajustes:** pela engrenagem do painel, escolha os gráficos da barra e suas cores, inclusive "Por uso" (verde, amarelo e vermelho conforme o percentual). Com mais de 2 gráficos, o painel abre em duas colunas.
-- **Leve:** só lê o que está na barra. Com CPU e memória, cerca de 1% a 1,4% de um núcleo atualizando a cada 1 s, ou 0,4% a cada 3 s; com os 5 gráficos, cerca de 2,3% a cada 1 s (num Mac de 8 núcleos, isso é 0,29% do total).
+- **Leve:** só lê o que está na barra. Com CPU e memória, cerca de 1% a 1,4% de um núcleo atualizando a cada 1 s, ou 0,4% a cada 3 s; com os 5 gráficos, cerca de 3% a cada 1 s (num Mac de 8 núcleos, isso é 0,38% do total).
 - **Idiomas:** português do Brasil, inglês e espanhol, seguindo o idioma do Mac.
 
 ## Instalar

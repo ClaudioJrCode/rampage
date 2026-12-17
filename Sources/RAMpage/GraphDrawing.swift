@@ -73,6 +73,38 @@ enum GraphDrawing {
         context.restoreGState()
     }
 
+    /// Gráfico espelhado: zero na linha do meio, `up` sobe até o topo e `down` desce até a base,
+    /// ambos na mesma escala (valores já divididos por ela, 0...1). Cada metade é o mesmo desenho
+    /// do `draw`, então a cor "Por uso" também fica mais quente quanto mais longe do meio.
+    static func drawMirrored(
+        in context: CGContext, frame: CGRect, up: [Double], down: [Double], samplesShown: Int,
+        phase: Double, paint: GraphPaint, lineWidth: CGFloat, fillAlpha: CGFloat, usageTop: Double = 1,
+        centerLine: CGColor? = nil
+    ) {
+        let half = frame.height / 2
+        let upper = CGRect(x: frame.minX, y: frame.midY, width: frame.width, height: half)
+        draw(in: context, frame: upper, values: up, samplesShown: samplesShown, phase: phase,
+             paint: paint, lineWidth: lineWidth, fillAlpha: fillAlpha, usageTop: usageTop)
+
+        // Metade de baixo: espelha o contexto em torno do meio e desenha como se fosse a de cima.
+        context.saveGState()
+        context.translateBy(x: 0, y: 2 * frame.midY)
+        context.scaleBy(x: 1, y: -1)
+        draw(in: context, frame: upper, values: down, samplesShown: samplesShown, phase: phase,
+             paint: paint, lineWidth: lineWidth, fillAlpha: fillAlpha, usageTop: usageTop)
+        context.restoreGState()
+
+        if let centerLine {
+            context.saveGState()
+            context.setStrokeColor(centerLine)
+            context.setLineWidth(0.5)
+            context.move(to: CGPoint(x: frame.minX, y: frame.midY))
+            context.addLine(to: CGPoint(x: frame.maxX, y: frame.midY))
+            context.strokePath()
+            context.restoreGState()
+        }
+    }
+
     /// Curva suave (Catmull-Rom) passando por todos os pontos, em vez de segmentos retos.
     private static func smoothPath(through points: [CGPoint]) -> CGMutablePath {
         let path = CGMutablePath()

@@ -5,6 +5,8 @@ struct BarItem {
     let metric: Metric
     /// Histórico bruto: frações, bytes/s ou watts.
     let values: [Double]
+    /// Disco e rede: as duas direções, para o gráfico espelhado. nil nos outros.
+    var split: SplitHistory? = nil
     let text: ColorChoice
     let paint: GraphPaint
 }
@@ -92,14 +94,23 @@ enum StatusRenderer {
         background.fill()
 
         guard let context = NSGraphicsContext.current?.cgContext else { return }
-        let window = item.values.suffix(samplesShown + 1)
-        let scale = metric.scale(for: window)
         NSGraphicsContext.saveGraphicsState()
         background.addClip()
-        GraphDrawing.draw(
-            in: context, frame: frame, values: window.map { $0 / scale }, samplesShown: samplesShown,
-            phase: phase, paint: item.paint, lineWidth: 1, fillAlpha: 0.35, usageTop: metric.reference / scale
-        )
+        if let split = item.split?.suffix(samplesShown + 1) {
+            let scale = split.scale(for: metric)
+            GraphDrawing.drawMirrored(
+                in: context, frame: frame, up: split.up.map { $0 / scale }, down: split.down.map { $0 / scale },
+                samplesShown: samplesShown, phase: phase, paint: item.paint, lineWidth: 1, fillAlpha: 0.35,
+                usageTop: metric.reference / scale, centerLine: NSColor.labelColor.withAlphaComponent(0.25).cgColor
+            )
+        } else {
+            let window = item.values.suffix(samplesShown + 1)
+            let scale = metric.scale(for: window)
+            GraphDrawing.draw(
+                in: context, frame: frame, values: window.map { $0 / scale }, samplesShown: samplesShown,
+                phase: phase, paint: item.paint, lineWidth: 1, fillAlpha: 0.35, usageTop: metric.reference / scale
+            )
+        }
         NSGraphicsContext.restoreGraphicsState()
     }
 }

@@ -121,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             BarItem(
                 metric: metric,
                 values: monitor.history(metric),
+                split: metric.isSplit ? monitor.splitHistory(metric) : nil,
                 text: preferences.color(.text, of: metric),
                 paint: preferences.graphPaint(for: metric, pressure: monitor.memory?.pressure ?? .normal)
             )

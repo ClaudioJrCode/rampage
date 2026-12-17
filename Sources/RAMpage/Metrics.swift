@@ -51,6 +51,10 @@ enum Metric: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Disco e rede desenham as duas direções espelhadas: zero no meio, leitura/recebido para cima
+    /// e gravação/enviado para baixo. O valor mostrado continua sendo a soma.
+    var isSplit: Bool { self == .disk || self == .network }
+
     /// CPU e memória são frações (0...1). Os outros são taxas: bytes/s ou watts.
     var isPercent: Bool { self == .cpu || self == .memory }
 
